@@ -13,6 +13,10 @@ from sqlalchemy.ext.asyncio import (
 
 from app.config import get_settings
 
+SUPPORTED_POSTGRES_SCHEMES: frozenset[str] = frozenset(
+    {"postgres", "postgresql", "postgresql+asyncpg"}
+)
+
 _SSLMODE_TO_ASYNCPG: dict[str, str] = {
     "require": "require",
     "verify-ca": "verify-ca",
@@ -20,6 +24,13 @@ _SSLMODE_TO_ASYNCPG: dict[str, str] = {
     "prefer": "prefer",
     "disable": "disable",
 }
+
+
+def is_postgres_url(database_url: str) -> bool:
+    """Return True when database_url uses a supported PostgreSQL scheme."""
+    if not database_url:
+        return False
+    return urlsplit(database_url).scheme.lower() in SUPPORTED_POSTGRES_SCHEMES
 
 
 def _require_postgres_url(database_url: str) -> str:
@@ -36,10 +47,10 @@ def _require_postgres_url(database_url: str) -> str:
 
     parts = urlsplit(database_url)
     scheme = parts.scheme.lower()
-    if scheme in {"postgres", "postgresql", "postgresql+asyncpg"}:
+    if scheme in SUPPORTED_POSTGRES_SCHEMES:
         async_scheme = "postgresql+asyncpg"
     else:
-        raise ValueError("DATABASE_URL must use the postgresql+asyncpg:// scheme.")
+        raise ValueError("DATABASE_URL must use a supported PostgreSQL scheme.")
 
     query_pairs = parse_qsl(parts.query, keep_blank_values=True)
     normalized_params: list[tuple[str, str]] = []

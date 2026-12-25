@@ -249,5 +249,5 @@ def test_database_url_rejects_empty_and_sqlite() -> None:
     """Never silently fall back to SQLite or blank DATABASE_URL."""
     with pytest.raises(RuntimeError, match="DATABASE_URL is not configured"):
         _require_postgres_url("")
-    with pytest.raises(ValueError, match="postgresql\\+asyncpg"):
+    with pytest.raises(ValueError, match="supported PostgreSQL scheme"):
         _require_postgres_url("sqlite:///tmp/test.db")

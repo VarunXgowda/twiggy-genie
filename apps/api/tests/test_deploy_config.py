@@ -7,7 +7,7 @@ import logging
 
 import pytest
 
-from app.db.session import _build_connect_args, _require_postgres_url
+from app.db.session import _build_connect_args, _require_postgres_url, is_postgres_url
 from app.logging_config import JsonLineFormatter
 
 
@@ -28,7 +28,7 @@ def test_neon_tls_url_normalization() -> None:
     assert alias == "postgresql+asyncpg://u:p@host/db?ssl=verify-full"
 
     # Non-Postgres URLs remain strictly rejected.
-    with pytest.raises(ValueError, match="postgresql\\+asyncpg"):
+    with pytest.raises(ValueError, match="supported PostgreSQL scheme"):
         _require_postgres_url("sqlite:///tmp/nope.db")
 
 
@@ -107,6 +107,144 @@ def test_neon_pooler_disables_asyncpg_statement_cache() -> None:
     assert "statement_cache_size" not in l_dbapi
     assert "prepared_statement_cache_size" not in l_asyncpg
     assert "statement_cache_size" not in l_asyncpg
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("postgres://u:p@ep-x-pooler.neon.tech/neondb?sslmode=require", True),
+        ("postgresql://u:p@ep-x-pooler.neon.tech/neondb?sslmode=require", True),
+        ("postgresql+asyncpg://u:p@ep-x-pooler.neon.tech/neondb?ssl=require", True),
+        ("", False),
+        ("sqlite:///tmp/nope.db", False),
+        ("mysql://u:p@host/db", False),
+    ],
+)
+def test_is_postgres_url_matches_supported_schemes(url: str, expected: bool) -> None:
+    """Shared URL helper recognizes all 3 supported PostgreSQL schemes and rejects others."""
+    assert is_postgres_url(url) is expected
+
+
+@pytest.mark.parametrize(
+    "db_url",
+    [
+        "postgres://u:p@ep-x-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require",
+        (
+            "postgresql://u:p@ep-x-pooler.ap-southeast-1.aws.neon.tech/neondb"
+            "?sslmode=require&channel_binding=require"
+        ),
+        "postgresql+asyncpg://u:p@ep-x-pooler.ap-southeast-1.aws.neon.tech/neondb?ssl=require",
+    ],
+)
+def test_create_app_mounts_mcp_for_all_supported_postgres_schemes(db_url: str) -> None:
+    """Production app mounts /mcp (401 unauth), serves /health (200), and 404s /mcp/mcp."""
+    import asyncio
+
+    import httpx
+
+    from app.config import Settings
+    from app.main import create_app
+
+    cfg = Settings(
+        app_env="production",
+        database_url=db_url,
+        public_base_url="https://twiggy-genie-api-i8q9.onrender.com",
+        allowed_hosts="twiggy-genie-api-i8q9.onrender.com",
+        allowed_origins="http://localhost:3000",
+    )
+    app = create_app(cfg)
+    assert any(type(r).__name__ == "Mount" for r in app.routes)
+
+    async def _check() -> None:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="https://twiggy-genie-api-i8q9.onrender.com",
+        ) as client:
+            health = await client.get("/health")
+            assert health.status_code == 200
+
+            mcp_unauth = await client.post(
+                "/mcp",
+                json={
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "initialize",
+                    "params": {
+                        "protocolVersion": "2025-03-26",
+                        "capabilities": {},
+                        "clientInfo": {"name": "test", "version": "1.0"},
+                    },
+                },
+            )
+            assert mcp_unauth.status_code == 401
+
+            double_mount = await client.post("/mcp/mcp", json={})
+            assert double_mount.status_code == 404
+
+    asyncio.run(_check())
+
+
+def test_production_startup_guard_rejects_missing_or_unsupported_db_url() -> None:
+    """Production must fail fast if DATABASE_URL is missing or unsupported."""
+    from app.config import Settings
+    from app.main import create_app
+
+    with pytest.raises(RuntimeError, match="DATABASE_URL is not configured"):
+        create_app(Settings(app_env="production", database_url=""))
+
+    with pytest.raises(ValueError, match="supported PostgreSQL scheme"):
+        create_app(Settings(app_env="production", database_url="sqlite:///tmp/nope.db"))
+
+    with pytest.raises(ValueError, match="supported PostgreSQL scheme"):
+        create_app(Settings(app_env="development", database_url="mysql://u:p@host/db"))
+
+
+def test_production_lifespan_starts_simulator_when_postgres_configured(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Order simulator task starts in production lifespan for raw postgresql:// URLs."""
+    import asyncio
+    from typing import Any
+
+    import app.main as main_mod
+    from app.config import Settings
+
+    started = False
+    stopped = False
+
+    async def _fake_simulator_loop(
+        _sf: Any,
+        *,
+        sim_step_seconds: int,
+        stop_event: asyncio.Event,
+    ) -> None:
+        nonlocal started, stopped
+        started = True
+        assert sim_step_seconds == 30
+        try:
+            await stop_event.wait()
+        finally:
+            stopped = True
+
+    monkeypatch.setattr(main_mod, "run_simulator_loop", _fake_simulator_loop)
+    cfg = Settings(
+        app_env="production",
+        database_url=(
+            "postgresql://u:p@ep-x-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+        ),
+        public_base_url="https://twiggy-genie-api-i8q9.onrender.com",
+        allowed_hosts="twiggy-genie-api-i8q9.onrender.com",
+        allowed_origins="http://localhost:3000",
+    )
+    app = main_mod.create_app(cfg)
+
+    async def _run_lifespan() -> None:
+        async with app.router.lifespan_context(app):
+            await asyncio.sleep(0.05)
+            assert started is True
+
+    asyncio.run(_run_lifespan())
+    assert stopped is True
 
 
 def test_json_line_formatter_outputs_safe_structured_fields() -> None:

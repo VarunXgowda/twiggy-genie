@@ -19,7 +19,13 @@ from app.api.eval import router as eval_router
 from app.api.orders import router as orders_router
 from app.api.profile import router as profile_router
 from app.config import Settings, get_settings
-from app.db.session import get_db_session, get_default_session_factory
+from app.db.session import (
+    _require_postgres_url,
+    create_session_factory,
+    get_db_session,
+    get_default_session_factory,
+    is_postgres_url,
+)
 from app.errors import register_exception_handlers
 from app.logging_config import RequestLoggingMiddleware, configure_json_logging
 from app.mcp.server import build_mcp_server
@@ -43,12 +49,20 @@ def create_app(
     cfg = settings or get_settings()
     if cfg.app_env != "test":
         configure_json_logging(cfg.log_level)
-    has_pg = session_factory is not None or cfg.database_url.startswith("postgresql+asyncpg://")
-    active_sf: async_sessionmaker[AsyncSession] | None = (
-        session_factory if session_factory is not None else None
-    )
+    has_pg = session_factory is not None or is_postgres_url(cfg.database_url)
+    if cfg.app_env == "production" and not has_pg:
+        # Fail fast in production rather than silently booting without /mcp or the simulator.
+        _require_postgres_url(cfg.database_url)
+    elif session_factory is None and cfg.database_url and not has_pg:
+        _require_postgres_url(cfg.database_url)
+
+    active_sf: async_sessionmaker[AsyncSession] | None = session_factory
     if active_sf is None and has_pg:
-        active_sf = get_default_session_factory()
+        active_sf = (
+            get_default_session_factory()
+            if settings is None
+            else create_session_factory(cfg.database_url)
+        )
 
     mcp_server, mcp_sub_app = (
         build_mcp_server(cfg, active_sf) if active_sf is not None else (None, None)
