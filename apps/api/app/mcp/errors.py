@@ -43,9 +43,11 @@ NEXT_STEPS: dict[str, str] = {
 
 
 def ok_result(payload: dict[str, Any], summary: str) -> CallToolResult:
-    """Return structured MCP tool output alongside a concise text summary."""
+    """Return structured MCP tool output with summary and full JSON text for client compat."""
+    serialized = json.dumps(payload, ensure_ascii=False, default=str)
+    text = f"{summary}\n{serialized}" if summary else serialized
     return CallToolResult(
-        content=[TextContent(type="text", text=summary)],
+        content=[TextContent(type="text", text=text)],
         structured_content=payload,
         is_error=False,
     )
