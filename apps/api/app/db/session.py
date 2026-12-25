@@ -61,12 +61,21 @@ def _require_postgres_url(database_url: str) -> str:
     return urlunsplit((async_scheme, parts.netloc, parts.path, rebuilt_query, parts.fragment))
 
 
+def _build_connect_args(normalized_url: str) -> dict[str, int]:
+    """Disable asyncpg statement caching on PgBouncer transaction poolers (e.g. Neon -pooler)."""
+    hostname = (urlsplit(normalized_url).hostname or "").lower()
+    if "-pooler." in hostname:
+        return {"statement_cache_size": 0, "prepared_statement_cache_size": 0}
+    return {}
+
+
 def create_engine_from_url(database_url: str | None = None) -> AsyncEngine:
     """Create a fresh async SQLAlchemy engine for PostgreSQL."""
     url = _require_postgres_url(
         database_url if database_url is not None else get_settings().database_url
     )
-    return create_async_engine(url, pool_pre_ping=True, future=True)
+    connect_args = _build_connect_args(url)
+    return create_async_engine(url, pool_pre_ping=True, future=True, connect_args=connect_args)
 
 
 @lru_cache(maxsize=1)
