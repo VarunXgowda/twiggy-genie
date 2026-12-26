@@ -17,6 +17,7 @@ from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -97,13 +98,47 @@ class SessionDetail:
     messages: list[ChatMessage]
 
 
+_LOOPBACK_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+def _is_loopback_url(url: str) -> bool:
+    hostname = (urlsplit(url).hostname or "").lower()
+    return hostname in _LOOPBACK_HOSTS
+
+
+def resolve_mcp_endpoint_url(settings: Settings) -> str:
+    """Resolve the Streamable HTTP MCP URL safely without loopback fallback in production.
+
+    - In `production`: honor an explicit non-loopback `MCP_INTERNAL_URL`; otherwise derive
+      `{PUBLIC_BASE_URL}/mcp` so DNS-rebinding `ALLOWED_HOSTS` matches cleanly. Fail fast
+      if neither provides a non-loopback URL.
+    - In non-production (`development`, `test`, `staging`): preserve `MCP_INTERNAL_URL`
+      (default `http://127.0.0.1:8000/mcp`).
+    """
+    configured = settings.mcp_internal_url.strip()
+    if settings.app_env == "production":
+        if configured and not _is_loopback_url(configured):
+            return configured
+        public_base = settings.public_base_url.strip().rstrip("/")
+        if public_base and not _is_loopback_url(public_base):
+            return f"{public_base}/mcp"
+        raise RuntimeError(
+            "MCP_INTERNAL_URL (or a non-loopback PUBLIC_BASE_URL) must be configured in production."
+        )
+    if configured:
+        return configured
+    public_base = settings.public_base_url.strip().rstrip("/")
+    return f"{public_base}/mcp"
+
+
 def build_mcp_client_factory(
     settings: Settings,
 ) -> Callable[[str], McpCommerceClient]:
-    """Build default Streamable HTTP MCP client factory targeting `MCP_INTERNAL_URL`."""
+    """Build default Streamable HTTP MCP client factory targeting the resolved MCP URL."""
+    endpoint_url = resolve_mcp_endpoint_url(settings)
 
     def _factory(raw_bearer_token: str) -> McpCommerceClient:
-        return McpCommerceClient(settings.mcp_internal_url, raw_bearer_token)
+        return McpCommerceClient(endpoint_url, raw_bearer_token)
 
     return _factory
 

@@ -26,6 +26,8 @@ services:
         sync: false
       - key: ALLOWED_HOSTS
         sync: false
+      - key: MCP_INTERNAL_URL
+        sync: false
       - key: LLM_PROVIDER
         value: gemini
       - key: LLM_MODEL

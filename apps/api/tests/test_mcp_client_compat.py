@@ -37,6 +37,7 @@ from app.agent.mcp_client import (
     build_timeout,
     normalize_call_tool_result,
 )
+from app.agent.service import resolve_mcp_endpoint_url
 from app.api.eval import eval_rate_limiter
 from app.config import Settings, get_settings
 from app.db.models import Order, User
@@ -349,5 +350,199 @@ def test_mcp_client_live_read_timeout_against_slow_server() -> None:
         finally:
             server.should_exit = True
             await task
+
+    asyncio.run(_run())
+
+
+def test_resolve_mcp_endpoint_url_production_and_dev_rules() -> None:
+    # Local development preserves default loopback URL.
+    dev_cfg = Settings(app_env="development")
+    assert resolve_mcp_endpoint_url(dev_cfg) == "http://127.0.0.1:8000/mcp"
+
+    # Production honors explicit non-loopback MCP_INTERNAL_URL.
+    prod_explicit = Settings(
+        app_env="production",
+        public_base_url="https://api.example.com",
+        mcp_internal_url="https://mcp.example.com/mcp",
+    )
+    assert resolve_mcp_endpoint_url(prod_explicit) == "https://mcp.example.com/mcp"
+
+    # Production never silently falls back to default loopback; derives {PUBLIC_BASE_URL}/mcp.
+    prod_derived = Settings(
+        app_env="production",
+        public_base_url="https://api.example.com/",
+        mcp_internal_url="http://127.0.0.1:8000/mcp",
+    )
+    assert resolve_mcp_endpoint_url(prod_derived) == "https://api.example.com/mcp"
+
+    prod_empty = Settings(
+        app_env="production",
+        public_base_url="https://api.example.com",
+        mcp_internal_url="",
+    )
+    assert resolve_mcp_endpoint_url(prod_empty) == "https://api.example.com/mcp"
+
+    # Production fails fast if both MCP_INTERNAL_URL and PUBLIC_BASE_URL are loopback/empty.
+    with pytest.raises(RuntimeError, match="MCP_INTERNAL_URL"):
+        resolve_mcp_endpoint_url(
+            Settings(
+                app_env="production",
+                public_base_url="http://127.0.0.1:8000",
+                mcp_internal_url="http://127.0.0.1:8000/mcp",
+            )
+        )
+
+
+def test_closed_port_preserves_connect_error_and_logs_without_secrets(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Closed port unwraps TaskGroup ConnectError instead of masking as CancelledError."""
+
+    async def _run() -> None:
+        dead_port = _free_port()
+        secret_tok = "tg_secret_diag_token_must_not_log"
+        url_with_query = f"http://127.0.0.1:{dead_port}/mcp?secret_param=should_not_log"
+        client = McpCommerceClient(
+            url_with_query,
+            secret_tok,
+            connect_timeout=0.5,
+            read_timeout=0.5,
+            write_timeout=0.5,
+            pool_timeout=0.5,
+        )
+        with (
+            caplog.at_level("WARNING", logger="twiggy.mcp_client"),
+            pytest.raises(McpTransportError) as exc_info,
+        ):
+            async with client:
+                pass
+        assert exc_info.value.code == "MCP_TRANSPORT_ERROR"
+        assert exc_info.value.status_code == 502
+        assert exc_info.value.message == "Could not reach the MCP server."
+        assert secret_tok not in exc_info.value.message
+        assert client.is_connected is False
+        assert client.http_client_closed is True
+
+    asyncio.run(_run())
+
+    mcp_records = [r for r in caplog.records if r.name == "twiggy.mcp_client"]
+    assert len(mcp_records) == 1
+    rec = mcp_records[0]
+    assert rec.message == "mcp_client_error"
+    assert getattr(rec, "operation", None) == "connect"
+    assert getattr(rec, "endpoint_path", None) == "/mcp"
+    assert "httpx2.ConnectError" in getattr(rec, "error_types", [])
+    # Never log tokens, headers, or query parameters.
+    serialized = f"{rec.getMessage()} {rec.__dict__}"
+    assert "tg_secret_diag_token_must_not_log" not in serialized
+    assert "should_not_log" not in serialized
+    assert "Authorization" not in serialized
+
+
+def test_mcp_client_preserves_genuine_external_cancellation() -> None:
+    """Caller cancellation without a transport close_error still raises CancelledError."""
+
+    async def _run() -> None:
+        port = _free_port()
+        request_received = asyncio.Event()
+
+        async def _hang_app(scope: Any, receive: Any, send: Any) -> None:
+            if scope["type"] == "lifespan":
+                while True:
+                    msg = await receive()
+                    if msg["type"] == "lifespan.startup":
+                        await send({"type": "lifespan.startup.complete"})
+                    elif msg["type"] == "lifespan.shutdown":
+                        await send({"type": "lifespan.shutdown.complete"})
+                        return
+            request_received.set()
+            await asyncio.sleep(5.0)
+
+        server = uvicorn.Server(
+            uvicorn.Config(_hang_app, host="127.0.0.1", port=port, log_level="error")
+        )
+        srv_task = asyncio.create_task(server.serve())
+        try:
+            for _ in range(50):
+                try:
+                    reader, writer = await asyncio.open_connection("127.0.0.1", port)
+                    writer.close()
+                    await writer.wait_closed()
+                    break
+                except OSError:
+                    await asyncio.sleep(0.05)
+            else:
+                raise RuntimeError("Hang test server did not bind in time.")
+            client = McpCommerceClient(f"http://127.0.0.1:{port}/mcp", "tg_cancel_check")
+            conn_task = asyncio.create_task(client.connect())
+            await asyncio.wait_for(request_received.wait(), timeout=2.0)
+            conn_task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await conn_task
+            assert client.is_connected is False
+            assert client.http_client_closed is True
+        finally:
+            server.should_exit = True
+            await srv_task
+
+    asyncio.run(_run())
+
+
+@requires_postgres
+def test_mcp_dns_rebinding_allowed_hosts_enforced_and_valid_host_succeeds() -> None:
+    """DNS-rebinding protection remains active while ALLOWED_HOSTS host connects cleanly."""
+
+    async def _run() -> None:
+        assert PG_TEST_URL is not None
+        eval_rate_limiter.reset()
+        port = _free_port()
+        engine = create_engine_from_url(PG_TEST_URL)
+        sf = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+        # Only allow `127.0.0.1`, NOT `localhost`.
+        settings = Settings(
+            app_env="test",
+            database_url=PG_TEST_URL,
+            public_base_url=f"http://127.0.0.1:{port}",
+            allowed_hosts="127.0.0.1",
+            allowed_origins="http://localhost:3000",
+        )
+        app = create_app(settings=settings, session_factory=sf)
+        server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
+        srv_task = asyncio.create_task(server.serve())
+        created: list[uuid.UUID] = []
+        try:
+            async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}") as hc:
+                for _ in range(50):
+                    try:
+                        if (await hc.get("/health")).status_code == 200:
+                            break
+                    except Exception:
+                        await asyncio.sleep(0.05)
+                tok, _uid = await _issue_eval_token(f"http://127.0.0.1:{port}", created)
+
+                # Valid allowed host connects cleanly.
+                async with McpCommerceClient(f"http://127.0.0.1:{port}/mcp", tok) as ok_client:
+                    assert len(await ok_client.list_tools()) == 8
+
+                # Disallowed Host header is still rejected (DNS-rebinding protection intact).
+                bad_host_resp = await hc.post(
+                    "/mcp",
+                    headers={
+                        "Authorization": f"Bearer {tok}",
+                        "Host": "evil.example.com",
+                        "Content-Type": "application/json",
+                    },
+                    content=b'{"jsonrpc":"2.0","id":1,"method":"ping"}',
+                )
+                assert bad_host_resp.status_code == 421
+        finally:
+            server.should_exit = True
+            await srv_task
+            async with sf() as db:
+                if created:
+                    await db.execute(delete(Order).where(Order.user_id.in_(created)))
+                    await db.execute(delete(User).where(User.id.in_(created)))
+                    await db.commit()
+            await engine.dispose()
 
     asyncio.run(_run())

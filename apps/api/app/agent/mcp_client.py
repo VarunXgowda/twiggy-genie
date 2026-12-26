@@ -6,11 +6,14 @@ using a per-user bearer token supplied transiently at construction time.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 from types import TracebackType
 from typing import Any, Protocol, Self
+from urllib.parse import urlsplit
 
 import httpx2
 from mcp.client.session import ClientSession
@@ -19,6 +22,8 @@ from mcp.shared.exceptions import ConnectionClosedError, MCPError, RequestTimeou
 from mcp.types import CallToolResult, TextContent
 
 from app.errors import AppError
+
+logger = logging.getLogger("twiggy.mcp_client")
 
 DEFAULT_CONNECT_TIMEOUT_SECONDS = 15.0
 DEFAULT_READ_TIMEOUT_SECONDS = 75.0
@@ -94,6 +99,46 @@ def _iter_leaf_exceptions(exc: BaseException) -> list[BaseException]:
             leaves.extend(_iter_leaf_exceptions(sub))
         return leaves
     return [exc]
+
+
+def _safe_endpoint_meta(url: str) -> tuple[str, str]:
+    """Return `(host, path)` only — never query params, userinfo, headers, or tokens."""
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if parts.port is not None:
+        host = f"{host}:{parts.port}"
+    return host, parts.path or "/"
+
+
+def _describe_error_types(exc: BaseException) -> list[str]:
+    """Return deduplicated leaf exception class names without raw messages or secrets."""
+    seen: list[str] = []
+    for leaf in _iter_leaf_exceptions(exc):
+        name = f"{type(leaf).__module__}.{type(leaf).__name__}"
+        if name not in seen:
+            seen.append(name)
+    return seen
+
+
+def _log_mcp_failure(
+    *,
+    operation: str,
+    endpoint_url: str,
+    exc: BaseException,
+    http_status: int | None,
+) -> None:
+    """Emit structured, secret-free diagnostic warning for MCP client failures."""
+    host, path = _safe_endpoint_meta(endpoint_url)
+    logger.warning(
+        "mcp_client_error",
+        extra={
+            "operation": operation,
+            "endpoint_host": host,
+            "endpoint_path": path,
+            "http_status": http_status,
+            "error_types": _describe_error_types(exc),
+        },
+    )
 
 
 def _translate_error(exc: BaseException, *, last_http_status: int | None = None) -> McpClientError:
@@ -259,6 +304,8 @@ class McpCommerceClient:
         stack = AsyncExitStack()
         self._exit_stack = stack
         self._last_http_status = None
+        current_task = asyncio.current_task()
+        cancelling_before = current_task.cancelling() if current_task is not None else 0
         try:
             headers = {"Authorization": f"Bearer {self._bearer_token}"}
             if self._injected_http_client is not None:
@@ -292,13 +339,43 @@ class McpCommerceClient:
             self._session = session
         except BaseException as exc:
             status = self._last_http_status
-            await self.close(suppress_errors=True)
+            close_exc = await self._close_returning_error()
             if isinstance(exc, (KeyboardInterrupt, SystemExit)):
                 raise
-            raise _translate_error(exc, last_http_status=status) from None
+            # Distinguish genuine caller cancellation (`task.cancel()`) from internal
+            # anyio TaskGroup cancellation triggered by a background transport error
+            # (e.g., httpx2.ConnectError) surfacing during `stack.aclose()`.
+            # After `stack.aclose()` exits the inner cancel scopes, `cancelling()`
+            # drops back to `cancelling_before` for internal TaskGroup cancellations
+            # but remains elevated for an external caller cancellation.
+            externally_cancelled = (
+                isinstance(exc, asyncio.CancelledError)
+                and current_task is not None
+                and current_task.cancelling() > cancelling_before
+            )
+            only_cancelled_close = close_exc is None or all(
+                isinstance(leaf, asyncio.CancelledError)
+                for leaf in _iter_leaf_exceptions(close_exc)
+            )
+            if isinstance(exc, asyncio.CancelledError) and (
+                externally_cancelled or only_cancelled_close
+            ):
+                raise
+            effective_exc = (
+                close_exc
+                if isinstance(exc, asyncio.CancelledError) and close_exc is not None
+                else exc
+            )
+            _log_mcp_failure(
+                operation="connect",
+                endpoint_url=self._endpoint_url,
+                exc=effective_exc,
+                http_status=status,
+            )
+            raise _translate_error(effective_exc, last_http_status=status) from None
 
-    async def close(self, *, suppress_errors: bool = False) -> None:
-        """Close MCP session, transport streams, and owned HTTP client safely."""
+    async def _close_returning_error(self) -> BaseException | None:
+        """Close MCP session, transport streams, and owned HTTP client, returning any error."""
         stack = self._exit_stack
         self._session = None
         self._exit_stack = None
@@ -316,7 +393,18 @@ class McpCommerceClient:
             and not self._http_client.is_closed
         ):
             await self._http_client.aclose()
+        return close_error
+
+    async def close(self, *, suppress_errors: bool = False) -> None:
+        """Close MCP session, transport streams, and owned HTTP client safely."""
+        close_error = await self._close_returning_error()
         if close_error is not None and not suppress_errors:
+            _log_mcp_failure(
+                operation="close",
+                endpoint_url=self._endpoint_url,
+                exc=close_error,
+                http_status=self._last_http_status,
+            )
             raise _translate_error(close_error, last_http_status=self._last_http_status) from None
 
     def _require_session(self) -> ClientSession:
@@ -331,8 +419,14 @@ class McpCommerceClient:
         try:
             result = await session.list_tools()
         except BaseException as exc:
-            if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            if isinstance(exc, (KeyboardInterrupt, SystemExit, asyncio.CancelledError)):
                 raise
+            _log_mcp_failure(
+                operation="list_tools",
+                endpoint_url=self._endpoint_url,
+                exc=exc,
+                http_status=self._last_http_status,
+            )
             raise _translate_error(exc, last_http_status=self._last_http_status) from None
 
         specs: list[ToolSpec] = []
@@ -364,8 +458,14 @@ class McpCommerceClient:
                 read_timeout_seconds=self._read_timeout,
             )
         except BaseException as exc:
-            if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+            if isinstance(exc, (KeyboardInterrupt, SystemExit, asyncio.CancelledError)):
                 raise
+            _log_mcp_failure(
+                operation="call_tool",
+                endpoint_url=self._endpoint_url,
+                exc=exc,
+                http_status=self._last_http_status,
+            )
             raise _translate_error(exc, last_http_status=self._last_http_status) from None
 
         if not isinstance(result, CallToolResult):
