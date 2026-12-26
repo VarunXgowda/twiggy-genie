@@ -144,19 +144,38 @@ def register_tools(
         description=(
             "Search safe restaurants and up to 3 matching dishes per restaurant in the user's "
             "city. Profile diet and allergen rules always apply first; exclude_allergens can "
-            "only tighten restrictions. Closed restaurants are excluded by default."
+            "only tighten restrictions. Closed restaurants are excluded by default. Make one "
+            "search with all structured constraints and avoid unnecessary descriptive query text."
         ),
         annotations=_READ_ONLY,
         structured_output=False,
     )
     async def search_restaurants_tool(
-        query: Annotated[str | None, Field(max_length=80)] = None,
+        query: Annotated[
+            str | None,
+            Field(
+                max_length=80,
+                description=(
+                    "Optional specific dish, ingredient, or restaurant name. Omit for profile "
+                    "diet/allergens or generic phrases like 'light Jain lunch'."
+                ),
+            ),
+        ] = None,
         cuisine: Annotated[str | None, Field(max_length=80)] = None,
         veg_only: bool = False,
         max_price: Annotated[int | None, Field(gt=0)] = None,
         min_rating: Annotated[float | None, Field(ge=0.0, le=5.0)] = None,
         max_eta_minutes: Annotated[int | None, Field(gt=0)] = None,
-        min_spice: Annotated[int | None, Field(ge=0, le=5)] = None,
+        min_spice: Annotated[
+            int | None,
+            Field(
+                ge=0,
+                le=5,
+                description=(
+                    "Minimum spice level (0-5): medium=2, spicy=3, very spicy=5. Omit for mild."
+                ),
+            ),
+        ] = None,
         exclude_allergens: list[str] | None = None,
         include_closed: bool = False,
         limit: Annotated[int, Field(ge=1, le=20)] = 20,

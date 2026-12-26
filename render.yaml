@@ -26,6 +26,12 @@ services:
         sync: false
       - key: ALLOWED_HOSTS
         sync: false
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: LLM_MODEL
+        value: gemini-3.8-flash
+      - key: LLM_API_KEY
+        sync: false
       - key: TOKEN_TTL_DAYS
         value: "90"
       - key: CONFIRMATION_TTL_SECONDS

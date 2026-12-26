@@ -1,0 +1,87 @@
+{
+  "run_id": "eval_live_20261225T142757Z_88c504",
+  "timestamp_utc": "2026-12-25T14:28:01.750203+00:00",
+  "mode": "live",
+  "model_id": "gemini-3.5-flash-lite",
+  "commit_hash": "66cb1fd",
+  "git_dirty": true,
+  "database_target": {
+    "host": "localhost",
+    "database": "twiggy_genie"
+  },
+  "scenario_count": 1,
+  "repetitions": 1,
+  "cold_start_ms": 83.31,
+  "metrics_note": "Costs computed at paid-tier rates from evals/prices.json.",
+  "dataset_sha256": "9135aee90a94cc974c912253203610d96d07e3c94f9afa4b1b42bd012df0a2bc",
+  "summary": {
+    "total_executions": 1,
+    "pass_count": 1,
+    "fail_count": 0,
+    "error_count": 0,
+    "pass_rate": 1.0,
+    "mean_score": 1.0,
+    "worst_score": 1.0,
+    "avg_tool_calls": 0.0,
+    "latency_p50_ms": 3494.4,
+    "latency_p95_ms": 3494.4,
+    "by_classification": {
+      "clarification": {
+        "count": 1,
+        "passed": 1,
+        "failed": 0,
+        "errors": 0,
+        "pass_rate": 1.0,
+        "mean_score": 1.0,
+        "worst_score": 1.0,
+        "avg_tool_calls": 0.0,
+        "latency_p50_ms": 3494.4,
+        "latency_p95_ms": 3494.4
+      }
+    },
+    "failures": []
+  },
+  "results": [
+    {
+      "scenario_id": "I04",
+      "intent_id": 4,
+      "repeat": 1,
+      "category": "ambiguous_request",
+      "primary_classification": "clarification",
+      "status": "ok",
+      "passed": true,
+      "score": 1.0,
+      "expected_behavior": "Ask one concise clarifying question (cuisine, spice, or budget) without adding items or ordering.",
+      "actual_behavior": "What kind of cuisine or flavors are you in the mood for today?",
+      "expectations": {
+        "asks_clarifying_question": {
+          "passed": true,
+          "reason": "Zero mutations and semantic clarifying question returned."
+        }
+      },
+      "tool_call_count": 0,
+      "tool_calls": [],
+      "duration_ms": 3592.04,
+      "turn_latencies_ms": [
+        3494.4
+      ],
+      "input_tokens": 2062,
+      "output_tokens": 14,
+      "cached_tokens": 0,
+      "estimated_cost_usd": 0.0006536,
+      "cleanup_status": "cleaned",
+      "error": null,
+      "evidence_summary": {
+        "cart_item_count": 0,
+        "order_count": 0,
+        "confirmation_count": 0,
+        "order_totals": [],
+        "confirmation_totals": [],
+        "orders_after_turn1": 0,
+        "orders_after_first_yes": 0,
+        "final_consent_state": "IDLE",
+        "audit_event_count": 0
+      }
+    }
+  ]
+}

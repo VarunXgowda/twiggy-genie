@@ -1,100 +1,214 @@
 # Twiggy Genie — Architecture
 
-> **Status:** Phases 0–5 complete and verified on live PostgreSQL 18.6 (`mcp 2.4.1` Streamable HTTP server mounted at `/mcp`, 8 typed tools, 44/44 pytest passing with 0 warnings). Live Docker Compose startup and interactive GUI MCP Inspector check remain deferred.
+> **Status:** Phases 0–10 are implemented and verified locally (`195 passed, 1 skipped` PostgreSQL pytest, `5/5` Node unit tests, Next.js `15.5.31` build green). Phase 6 backend (`66cb1fd`) is deployed on Render + Neon PostgreSQL 18.7; Phases 7–10 are pending push/redeploy and frontend hosting.
 
-## 1. High-Level System Architecture
+---
+
+## 1. System Context Diagram
 
 ```mermaid
 flowchart LR
-    U[User] --> W[Genie web, Next.js]
-    X[External MCP Clients] -->|Streamable HTTP + bearer| M
-    subgraph API[FastAPI service]
-        R[REST /api]
-        G[Genie agent /api/chat]
-        M[MCP server /mcp]
-        S[Service and policy layer]
+    U[User Browser] --> W["Next.js Web App (apps/web)"]
+    X["External MCP Clients\n(Inspector, Cursor, Claude, Antigravity)"] -->|Streamable HTTP + Bearer| M
+    subgraph API["FastAPI Service (apps/api)"]
+        R["REST & Order SSE (/api/*)"]
+        G["Genie Agent & Chat SSE (/api/chat/*)"]
+        M["MCP Server (/mcp)"]
+        S["Services & Pure Policy Layer"]
+        K["Order Lifecycle Simulator"]
     end
-    W -->|REST, SSE| R
-    W -->|chat, SSE| G
-    G -->|MCP client, user token| M
-    G --> L[LLM provider]
+    W -->|"REST + Order SSE (fetch)"| R
+    W -->|"Chat SSE (fetch)"| G
+    G -->|"McpCommerceClient + User Bearer Token"| M
+    G -->|"google-genai (streamGenerateContent)"| L[Gemini API]
     R --> S
     M --> S
-    S --> D[(Postgres)]
-    K[Order simulator] --> S
+    K --> S
+    S --> D[(PostgreSQL 18)]
 ```
 
-## 2. Dependency Direction
+---
 
-```
+## 2. Component Architecture & Dependency Rule
+
+Strict one-way dependency rule:
+
+```text
 api, mcp  -->  services  -->  policy, db
-agent     -->  mcp (via Streamable HTTP with the user's bearer token)
+agent     -->  mcp (via Streamable HTTP with the authenticated user's bearer token)
+web       -->  api (/api/* REST, /api/chat/* SSE, /api/orders/{id}/events SSE)
 ```
 
-## 3. MCP Server Architecture (Phase 5 — Blueprint Section 8)
+### Backend (`apps/api/app/`)
+
+| Package / Module | Responsibility |
+|---|---|
+| `app/main.py` | App factory, CORS, `BearerAuthBackend`, `AuthContextMiddleware`, single lifespan (MCP session manager + simulator), PostgreSQL URL scheme detection & production startup guard, final `/` MCP mount |
+| `app/config.py` | Typed `pydantic-settings` configuration (`Settings`) |
+| `app/logging_config.py` | Single-line JSON stdout logging (no headers, tokens, passwords, DB URLs) |
+| `app/auth/` | Argon2id hashing, 256-bit CSPRNG `tg_` tokens (SHA-256 stored), sliding-window rate limiter, `get_current_auth` |
+| `app/policy/` | Pure zero-I/O food-safety policy (`rules.py`) and Haversine ETA calculator (`eta.py`) |
+| `app/services/` | Auth, profile (`profile_rules.py`), catalog discovery/search, row-locked cart, checkout (`preview_order`, atomic `place_order`), order history/tracking/cancel + G2 `get_user_preference_memory()` |
+| `app/simulator.py` | Sequential compare-and-set order lifecycle simulator (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`) |
+| `app/mcp/` | Official `mcp 2.4.1` server (`stateless_http=True`, `streamable_http_path="/mcp"`), `TwiggyTokenVerifier`, 8 typed tools, structured `{code, message, details, next_step}` errors |
+| `app/agent/mcp_client.py` | Streamable HTTP client adapter (`mcp 2.4.1` + `httpx2 2.18.2`), dynamic `tools/list`, bounded timeouts |
+| `app/agent/llm.py` | `LLMProvider` + `StreamingLLMProvider` protocols, `GeminiProvider` (`generate` & `generate_stream`, `thought=True` filtering, `thought_signature` preservation), `FakeLLMProvider`, `generate_stream_with_retry()` |
+| `app/agent/loop.py` | Bounded agent loop (`max_tool_calls=8`, `max_arg_repairs=1`, `60 s` timeout), `_REFERENTLESS_QTY_RE` guard, streaming token emission, direct Confirm bypass, dual no-retry after `place_order` |
+| `app/agent/consent.py` | Formal consent state machine (`IDLE → AWAITING_CONFIRMATION → AWAITING_HIGH_VALUE_CONFIRMATION → PLACED / EXPIRED / INVALIDATED`) with row-locked claim |
+| `app/agent/state.py` | Persistent `chat_sessions.state` (constraints tighten-only, `last_results`, consent record; never copies cart) + `chat_messages` persistence |
+| `app/agent/prompt.py` | Versioned prompt builder (`PROMPT_VERSION = "1.4.0"`), control/bidi sanitization, optional untrusted read-only `PREFERENCE_MEMORY` (G2) |
+| `app/agent/sse.py` | Strict per-tool SSE allowlists, `StreamingTextRedactor` (split-secret scrubbing, G1), safe error messaging |
+| `app/agent/audit.py` | Redacted `audit_events` persistence |
+| `app/agent/service.py` | Session orchestration, `SessionTurnGuard`, once-per-turn profile + G2 preference loading, `stream_chat_message()` queue with heartbeat & exactly-once `done` |
+| `app/api/` | Thin FastAPI routers (`auth`, `profile`, `eval`, `catalog`, `cart`, `orders`, `chat`) |
+
+### Frontend (`apps/web/`)
+
+- **Routes:** `/signup`, `/login`, `/profile`, `/chat`, `/chat/[id]`, `/orders`, `/orders/[id]`.
+- **Shell & State:** `AppShell`, `SessionSidebar`, `CartPanel`, `CartDrawer`, `PreviewModal`, `RestaurantConflictModal`, `AuthContext`, `CartContext`, `PreviewContext`.
+- **Chat & Realtime:** `ChatPane`, `MessageList`, `MessageBubble` (plain-text XSS-safe rendering), `ToolTrace` (expandable allowlisted trace rows), `OrderSuccessCard`, `OrderStatusCard` (5-step progress bar + cancel while allowed, G3), `ChatErrorState` (`Sync history` safe recovery).
+- **Hooks & Clients:** `useChatSession`, `useChatStream`, `useChatMessages`, `useOrderConfirmation`, `useOrderStatus`, `useOrderStatusInChat`, `api-client.ts`, `sse-client.ts` (`fetch()` + `ReadableStream`, Bearer header only), `order-tracking.ts` (pure canonical merge/dedup/backoff helpers).
+- **Hardening:** Local fonts (no Google Fonts build dependency), strict CSP in `next.config.ts`, in-memory/`sessionStorage` token storage (never in query strings).
+
+---
+
+## 3. Data Model (14 PostgreSQL Tables, `0001_initial_schema`)
+
+No schema migrations were added after `0001_initial_schema`:
+
+| Domain | Tables | Key Constraints & Indexes |
+|---|---|---|
+| Auth & Profile | `users`, `profiles`, `api_tokens` | Unique email, Argon2id hash, `token_hash` PK (SHA-256), `ix_api_tokens_user_id`, `allergens` text array (persists unknown allergens per D5) |
+| Catalogue | `restaurants`, `dishes` | Original IDs (`R001–R120`, `D0001–D3000`); `CHECK (spice_level BETWEEN 0 AND 5)` (`F7`); GIN index on `dishes.allergens`; no unique constraint on `(restaurant_id, name)` (`882` extra duplicates); raw `description` isolated in DB |
+| Cart | `carts`, `cart_items` | One cart per user (`UNIQUE user_id`), optimistic/locked `version`, `quantity BETWEEN 1 AND 20` |
+| Orders & Checkout | `confirmations`, `orders`, `order_items`, `order_status_events` | `UNIQUE confirmation_id`, `ix_orders_user_id_placed_at (user_id, placed_at DESC)`, `ix_orders_next_transition_at`, `UNIQUE (order_id, status)` append-only lifecycle events |
+| Genie Agent | `chat_sessions`, `chat_messages`, `audit_events` | `state` JSONB (never copies cart), `ix_chat_messages_session_id_id`, `ix_audit_events_user_id_at` |
+
+---
+
+## 4. Authentication & Token Lifecycle
+
+1. **Signup / Login:** Argon2id password verification (`Type.ID`).
+2. **Token Minting:** 256-bit CSPRNG opaque token prefixed `tg_`; only SHA-256 hex digest is stored in `api_tokens` (`expires_at = now + 90 days`). `POST /api/eval/token` (`C1`) creates a fresh `is_eval=true` user + profile + token per call (rate-limited).
+3. **Request Verification:** `BearerAuthBackend` (REST/SSE) and `TwiggyTokenVerifier` (`/mcp`) both validate SHA-256 hash, expiry, and `revoked_at IS NULL`. Invalid/missing/expired/revoked → HTTP `401`.
+4. **Logout:** Revokes only the presented token (`revoked_at = now`).
+5. **Browser SSE Transport:** Both chat SSE and order SSE use `fetch()` + `ReadableStream` so bearer tokens stay in `Authorization` headers (never `EventSource` query strings).
+
+---
+
+## 5. Cart, Order Preview & Confirmation Sequence
 
 ```mermaid
 sequenceDiagram
-    participant C as MCP Client
-    participant F as FastAPI (mounted /mcp)
-    participant A as BearerAuthBackend + TwiggyTokenVerifier
-    participant T as MCP Tool Handler
-    participant S as Commerce Services
+    participant U as User (Web / Chat)
+    participant G as Genie Agent / API
+    participant C as Consent Gate (DB Lock)
+    participant M as MCP /mcp
+    participant O as Checkout & Simulator
     participant D as PostgreSQL
-    C->>F: POST /mcp (Authorization: Bearer tg_...)
-    F->>A: verify_token(raw_token)
-    A->>D: SHA-256 lookup (api_tokens JOIN users)
-    alt Missing / invalid / expired / revoked
-        A-->>C: HTTP 401 Unauthorized
-    else Valid token
-        A-->>T: AccessToken(subject=user_id)
-        T->>S: Call existing service with verified user_id
-        S->>D: Enforce policy, locks, transactions
-        alt Business error
-            T-->>C: CallToolResult(isError=true, {code, message, details, next_step})
-        else Success
-            T-->>C: CallToolResult(structuredContent, text summary)
-        end
+
+    U->>G: "Order spicy veg under ₹300"
+    G->>M: search_restaurants -> add_to_cart -> preview_order
+    M->>O: Validate policy, open status, budget; freeze snapshot
+    O->>D: Insert confirmations (cnf_..., 10m TTL)
+    M-->>G: Preview (confirmation_id stripped from LLM & SSE!)
+    G-->>U: Show preview + ask explicit yes (AWAITING_CONFIRMATION)
+
+    U->>G: "Yes" (or Confirm button bypasses LLM)
+    G->>C: Row-locked claim (turn > preview_turn, affirmative text)
+    C->>M: place_order(confirmation_id from trusted state)
+    M->>O: Lock confirmation -> lock cart -> re-check open/policy/price/budget
+    alt Total > ₹2,000 and confirm_high_value=false
+        O-->>M: HIGH_VALUE_CONFIRMATION_REQUIRED (ID NOT consumed!)
+        G-->>U: Ask second confirmation (AWAITING_HIGH_VALUE_CONFIRMATION)
+    else Valid & authorized
+        O->>D: Insert order, items, PLACED event; mark used_at; clear cart; commit
+        O-->>U: PLACED (201) -> OrderStatusCard subscribes to /api/orders/{id}/events
     end
 ```
 
-- **SDK:** Official `mcp` Python SDK `2.4.1` (`MCPServer`, `TokenVerifier`, `AuthSettings`, `TransportSecuritySettings`, `ToolAnnotations`, `CallToolResult`).
-- **Mounting:** `application.mount("/", mcp_sub_app)` is registered **last** in `app/main.py` with `streamable_http_path="/mcp"` and `stateless_http=True`. This preserves `BearerAuthBackend` + `AuthContextMiddleware`, avoids `/mcp/mcp` double-mounting, avoids `307` trailing-slash redirects, and keeps `/health` and `/api/*` matched first.
-- **Lifespan:** Single FastAPI `lifespan` runs `mcp_server.session_manager.run()` alongside the background order simulator loop (simulator disabled when `app_env == "test"`).
-- **Host allow-list:** DNS rebinding protection enabled using `ALLOWED_HOSTS` (with `host:*` port wildcarding).
+- **Attack protections:** Missing/random/foreign `confirmation_id`, expired TTL, cart/profile edit, price change, closed restaurant (`COMMIT` invalidation before returning error), single-use replay (20 concurrent placements → exactly 1 order), and high-value `1999`/`2000`/`2001` boundary checks.
+- **External MCP client limitation:** Backend confirmation IDs prove server-side transaction integrity, **not** that an external MCP client displayed a preview to a human.
+
+---
+
+## 6. MCP Architecture (`/mcp`)
+
+- **SDK:** Official `mcp 2.4.1` (`MCPServer`, `TokenVerifier`, `AuthSettings`, `TransportSecuritySettings`, `ToolAnnotations`, `CallToolResult`).
+- **Mount:** `application.mount("/", mcp_sub_app)` registered **last** in `app/main.py` with `streamable_http_path="/mcp"` and `stateless_http=True`, preserving middleware and preventing `/mcp/mcp` double-mounting or `307` redirects.
+- **Host protection:** DNS rebinding allow-list driven by `ALLOWED_HOSTS`.
 - **Tool-to-service mapping:**
-  - `search_restaurants` → `catalog_service.search_restaurants` (read-only)
-  - `get_menu` → `catalog_service.get_restaurant_menu` (read-only)
-  - `add_to_cart` → `cart_service.change_cart_item` (write)
-  - `view_cart` → `cart_service.get_cart` (read-only)
-  - `preview_order` → `checkout_service.preview_order` (write)
-  - `place_order` → `checkout_service.place_order` (destructive)
-  - `track_order` → `order_service.get_order` (read-only)
-  - `cancel_order` → `order_service.cancel_order` (destructive)
-- **User isolation:** No tool accepts `user_id`; `require_authenticated_user_id()` reads exclusively from `AccessToken.subject`.
-- **Error mapping:** `app/mcp/errors.py` converts `AppError` into `isError: true` with `{code, message, details, next_step}`; unexpected errors emit generic `INTERNAL_ERROR` with no stack traces, SQL, or secrets.
+  - `search_restaurants` → `catalog_service.search_restaurants`
+  - `get_menu` → `catalog_service.get_restaurant_menu`
+  - `add_to_cart` → `cart_service.change_cart_item`
+  - `view_cart` → `cart_service.get_cart`
+  - `preview_order` → `checkout_service.preview_order`
+  - `place_order` → `checkout_service.place_order`
+  - `track_order` → `order_service.get_order`
+  - `cancel_order` → `order_service.cancel_order`
+- **Errors:** `app/mcp/errors.py` returns `CallToolResult(isError=True, structuredContent={code, message, details, next_step})` and full JSON payload in `content[0].text` on success (`ok_result()`, commit `66cb1fd`).
 
-## 4. Order Confirmation, Policy, ETA & Cart (Phases 3–4)
+---
 
-- **Confirmation security:** `cnf_` + 192 CSPRNG bits, 10-minute TTL, lock order `confirmations → carts`, durable invalidation on cart/profile/preview/price/closure changes, `UNIQUE (confirmation_id)`, unconsumed on `HIGH_VALUE_CONFIRMATION_REQUIRED` (`> ₹2,000`).
-- **Known limitation:** A backend confirmation ID proves server-side transaction validity, **not** human visibility in external MCP clients. Genie's own turn-based consent gate is scheduled for Phase 7.
-- **Policy & ETA:** Pure `app/policy/` module (`veg`/`jain`/`eggetarian`/`nonveg`, canonical 7 allergens + aliases, D5 unknown allergen fail-closed `ALLERGEN_UNVERIFIABLE`, `prep_minutes + ceil(haversine_km * 60 / 20)` with `city_centroid` labeling). Restaurant `description` is omitted everywhere.
-- **Cart locking:** `INSERT ... ON CONFLICT DO NOTHING` + `SELECT ... FOR UPDATE`; integer-rupee pricing (`subtotal = Σ unit_price × quantity`).
+## 7. Genie Agent Loop, Streaming (G1), Preference Memory (G2) & Live Tracking (G3)
 
-## 5. Authentication & Database Schema (Phases 1–2)
+### Bounded Agent Loop (`app/agent/loop.py`)
+- Discovers tool schemas dynamically via `tools/list` on each session turn.
+- Limits: `max_tool_calls = 8`, `max_arg_repairs = 1`, `turn_timeout_seconds = 60`, `provider_max_retries = 1` (never retried after partial text emission or after `place_order` dispatch).
+- Deterministic `_REFERENTLESS_QTY_RE` guard (Phase 9 Step 5D): on pure referent-less quantity requests (`"make it two"`) with empty `last_results`, no `pending_preview`, and empty cart (`view_cart`), blocks `search_restaurants`, `add_to_cart`, and `place_order` pre-dispatch (`REFERENT_REQUIRED`).
+- Direct Confirm button (`POST /api/chat/sessions/{id}/confirm`) calls `execute_direct_confirm()` with **zero** LLM calls.
 
-- **Auth:** Argon2id (`Type.ID`), 256-bit `tg_...` opaque tokens stored as SHA-256 hex digests, 90-day TTL, single-token revocation on logout, `POST /api/eval/token` (`C1`).
-- **Schema (14 PostgreSQL tables, `0001_initial_schema` unmodified):** `users`, `profiles`, `api_tokens`, `restaurants`, `dishes`, `carts`, `cart_items`, `confirmations`, `orders`, `order_items`, `order_status_events`, `chat_sessions`, `chat_messages`, `audit_events`.
+### G1 — True Token Streaming (`llm.py`, `sse.py`, `loop.py`, `service.py`)
+- `GeminiProvider.generate_stream()` awaits `aio.models.generate_content_stream(...)` (verified `google-genai 3.12.0` signature) under the remaining request timeout deadline.
+- Skips `part.thought == True` internal reasoning in both streaming and non-streaming modes; preserves exact `thought_signature` bytes on `function_call` parts.
+- `StreamingTextRedactor` emits normal prose immediately and buffers only trailing fragments matching secret prefixes (`tg_`, `cnf_`, `AIza`, `sk-`, `Bearer`, `postgres`), capped at `128` chars, flushed before `tool_start` and inside `_finish()`.
+- `loop.py` (`finished` guard) and `service.py` (`saw_done` / `saw_error` guards) guarantee exactly one terminal `done` frame per stream.
+- SSE contract: `token`, `tool_start`, `tool_end`, `preview` (zero `confirmation_id`), `error` (safe message map), `done`, plus `: heartbeat` every `15 s`.
 
-## 6. Working Defaults (D1–D7)
+### G2 — Preference Memory (`order_service.py`, `prompt.py`, `service.py`)
+- `get_user_preference_memory()` runs strictly scoped SQL (`Order.user_id == user_id AND Order.status == "DELIVERED"`), short-circuiting after `1` count query if empty (`<= 3` queries total when non-empty).
+- Excludes `PLACED`, `ACCEPTED`, `PREPARING`, `OUT_FOR_DELIVERY`, and `CANCELLED`; reads canonical `dishes.name` and `restaurants.name` (never stale snapshots, `description`, or chat history).
+- Loaded once per turn in `_load_profile_context()`. When empty, prompt output is **byte-for-byte identical** to baseline. When non-empty, `serialize_preference_memory()` appends an untrusted read-only `PREFERENCE_MEMORY` data block (≤3 dishes, ≤3 restaurants, control/bidi stripped; omits prices, allergens, open flags, timestamps). `PROMPT_VERSION` remains `"1.4.0"`.
+- Advisory only: every actual recommendation/add/preview/place still executes live MCP tools + backend policy + consent gate.
 
-| ID | Decision | Working Default |
-| :--- | :--- | :--- |
-| D1 | Profile budget behavior | Hard cap until user supplies explicit `max_total` |
-| D2 | ₹2,000 confirmation threshold | Item subtotal (no fees/taxes) |
-| D3 | ETA travel speed | 20 km/h straight-line (`ceil(haversine_km * 60 / 20)`) |
-| D4 | Definition of "spicy" | `spice_level >= 3` |
-| D5 | Allergen outside the 7 known | Persisted in `profiles.allergens`; fails closed (`ALLERGEN_UNVERIFIABLE`) |
-| D6 | External connector auth | Bearer token only for core requirements; OAuth deferred |
-| D7 | Deadline / hours | Unspecified; scope bonuses only after M1–M6 pass |
-| F10 | Restaurant open check | `is_open` is authoritative; `ENFORCE_OPEN_HOURS=false` |
+### G3 — Live Order Tracking in Chat (`orders.py`, `order-tracking.ts`, `useOrderStatusInChat.ts`, `OrderStatusCard.tsx`)
+- `GET /api/orders/{order_id}/events` verifies auth & ownership (`401`/`404`) before opening SSE, polls every `2.0 s` with short-lived DB sessions, emits every unseen `OrderStatusEvent` in chronological DB order (`emitted_statuses` prevents skipped intermediates), sends `: heartbeat` every `15 s`, and closes immediately on `DELIVERED` or `CANCELLED`.
+- Frontend `useOrderStatusInChat` manages independent per-order `AbortController`/timer maps scoped to `sessionId`, subscribes via `fetch()` + `ReadableStream`, reconciles via `GET /api/orders/{id}` with bounded backoff (`1 s`, `2 s`, `4 s`, max `3`), and supports backend-confirmed `Cancel order` strictly when `status ∈ {PLACED, ACCEPTED}`.
+- `mergeOrderHistory()` deduplicates canonically and guarantees `DELIVERED` never follows `CANCELLED`.
+
+---
+
+## 8. Five-Layer Prompt-Injection Defence (Verified Implementation)
+
+1. **No descriptions sent:** `restaurants.description` (including all `8` flagged rows) is never returned by catalog endpoints, MCP tools, `PREFERENCE_MEMORY`, or prompts.
+2. **Structured data separation:** Tool outputs and `PREFERENCE_MEMORY` are passed as structured JSON data, never concatenated into system instructions.
+3. **No dangerous tools:** Zero tools can modify delivery addresses, bypass diet/allergen rules, or bulk-approve orders.
+4. **State-based consent:** Ordering requires server-side `pending_preview` + later-turn affirmative check (or direct Confirm click); injected text cannot forge consent or `confirmation_id`.
+5. **Sanitization:** `sanitize_untrusted_text()` strips control/bidi characters, collapses whitespace, and truncates strings entering prompts; `StreamingTextRedactor` and tool-specific SSE allowlists scrub secrets on output.
+
+---
+
+## 9. Deployment Topology (Render + Neon)
+
+- **Backend (Render Web Service, `render.yaml`):** Single instance (`APP_ENV=production`), `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, health check `/health`, auto-deploy from `main`, Free plan (`~1 min` cold start after ~15 idle minutes). Single instance preserves the in-process order simulator and sliding-window rate limiter.
+- **Database (Neon PostgreSQL 18.7, `twiggy-genie-prod`, Singapore):**
+  - `app/db/session.py` normalizes `postgres://` / `postgresql://` → `postgresql+asyncpg://`, maps `sslmode=require` → `ssl=require`, strips `channel_binding`.
+  - On Neon pooled (`-pooler`) connections, configures `statement_cache_size=0` (asyncpg) and `prepared_statement_cache_size=0` (SQLAlchemy dialect) for PgBouncer compatibility while preserving caching on direct/local connections.
+  - Direct connection is used for Alembic migrations and seeding; pooled connection is used for runtime traffic.
+- **Production guard:** Startup fails fast if `APP_ENV=production` and `DATABASE_URL` is missing or unsupported.
+- **Frontend (`apps/web/`):** Not yet deployed (configured via `NEXT_PUBLIC_API_URL`, CORS allowed via exact `ALLOWED_ORIGINS` without wildcards).
+
+---
+
+## 10. Architecture Decisions (`D1–D7` & `F10`)
+
+| ID | Decision | Working Default | Rationale |
+|---|---|---|---|
+| **D1** | Profile budget behavior | Hard cap until explicit `max_total` is supplied | Fails safe against overspending; user can override explicitly per preview |
+| **D2** | ₹2,000 confirmation threshold | Item subtotal (no fees/taxes) | Dataset contains integer dish prices only; no fee/tax model is defined in brief |
+| **D3** | ETA travel speed | `20 km/h` straight-line (`prep_minutes + ceil(haversine_km * 60 / 20)`) | Deterministic city-realistic urban default without external maps API; `eta_basis` labeled honestly |
+| **D4** | Definition of `"spicy"` | `spice_level >= 3` | Clean midpoint on the 0–5 dataset scale (distinguishes mild/medium from spicy) |
+| **D5** | Allergen outside the 7 known | Persisted in `profiles.allergens`; fails closed (`ALLERGEN_UNVERIFIABLE`) | Never silently drops an unverified allergen the user declared |
+| **D6** | External connector auth | Bearer token only; OAuth deferred | Keeps core M3/C1/C2 contract simple and standard across Cursor/Claude/Inspector/Antigravity |
+| **D7** | Deadline / scope | Bonus features (`B1–B4`) deferred until M1–M6 & G1–G3 verified | Protects mandatory correctness and evaluation quality |
+| **F10** | Restaurant open check | `is_open` authoritative; `ENFORCE_OPEN_HOURS=false` | Avoids rejecting seeded open restaurants during tests/grading at arbitrary wall-clock hours |

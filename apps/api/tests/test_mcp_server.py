@@ -252,6 +252,15 @@ def test_mcp_auth_mount_path_and_schema_snapshot() -> None:
                     by_name["search_restaurants"].input_schema["properties"]["limit"]["maximum"]
                     == 20
                 )
+                search_props = by_name["search_restaurants"].input_schema["properties"]
+                spice_desc = (search_props["min_spice"].get("description") or "").lower()
+                query_desc = (search_props["query"].get("description") or "").lower()
+                assert "medium=2" in spice_desc
+                assert "spicy=3" in spice_desc
+                assert "very spicy=5" in spice_desc
+                assert "mild" in spice_desc
+                assert "light jain lunch" in query_desc
+                assert "one search" in (by_name["search_restaurants"].description or "").lower()
 
     asyncio.run(_run())
 

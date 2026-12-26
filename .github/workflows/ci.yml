@@ -8,8 +8,22 @@ on:
 
 jobs:
   api:
-    name: Backend (lint, format, typecheck, test)
+    name: Backend (lint, format, typecheck, PostgreSQL tests)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: twiggy_ci
+          POSTGRES_PASSWORD: ci_test_password_only
+          POSTGRES_DB: twiggy_genie
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U twiggy_ci -d twiggy_genie"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
     defaults:
       run:
         working-directory: apps/api
@@ -41,15 +55,27 @@ jobs:
       - name: Type check (mypy)
         run: poetry run mypy
 
-      - name: Run tests (pytest)
+      - name: Run database migrations
+        env:
+          DATABASE_URL: postgresql+asyncpg://twiggy_ci:ci_test_password_only@localhost:5432/twiggy_genie
+        run: poetry run alembic upgrade head
+
+      - name: Seed test catalogue
+        env:
+          DATABASE_URL: postgresql+asyncpg://twiggy_ci:ci_test_password_only@localhost:5432/twiggy_genie
+        run: poetry run python -m scripts.seed --data ../../data
+
+      - name: Run tests with required PostgreSQL suite (pytest)
         env:
           APP_ENV: test
+          DATABASE_URL: postgresql+asyncpg://twiggy_ci:ci_test_password_only@localhost:5432/twiggy_genie
+          REQUIRE_POSTGRES_TESTS: "1"
           ALLOWED_ORIGINS: http://localhost:3000
           ALLOWED_HOSTS: localhost,127.0.0.1
-        run: poetry run pytest
+        run: poetry run pytest -rs
 
   web:
-    name: Frontend (lint, typecheck, build)
+    name: Frontend (unit tests, lint, typecheck, build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -67,6 +93,9 @@ jobs:
 
       - name: Install dependencies from lockfile
         run: npm ci
+
+      - name: Unit tests (node --test)
+        run: node --experimental-strip-types --test tests/order-tracking.test.mjs
 
       - name: Lint (eslint)
         run: npm run lint

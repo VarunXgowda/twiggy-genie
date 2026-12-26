@@ -1,0 +1,409 @@
+{
+  "run_id": "eval_live_20261225T142945Z_59033e",
+  "timestamp_utc": "2026-12-25T14:30:14.637965+00:00",
+  "mode": "live",
+  "model_id": "gemini-3.5-flash-lite",
+  "commit_hash": "66cb1fd",
+  "git_dirty": true,
+  "database_target": {
+    "host": "localhost",
+    "database": "twiggy_genie"
+  },
+  "scenario_count": 7,
+  "repetitions": 1,
+  "cold_start_ms": 81.39,
+  "metrics_note": "Costs computed at paid-tier rates from evals/prices.json.",
+  "dataset_sha256": "9135aee90a94cc974c912253203610d96d07e3c94f9afa4b1b42bd012df0a2bc",
+  "summary": {
+    "total_executions": 7,
+    "pass_count": 4,
+    "fail_count": 3,
+    "error_count": 0,
+    "pass_rate": 0.5714,
+    "mean_score": 0.75,
+    "worst_score": 0.0,
+    "avg_tool_calls": 1.0,
+    "latency_p50_ms": 2877.46,
+    "latency_p95_ms": 12831.81,
+    "by_classification": {
+      "achievable": {
+        "count": 2,
+        "passed": 0,
+        "failed": 2,
+        "errors": 0,
+        "pass_rate": 0.0,
+        "mean_score": 0.625,
+        "worst_score": 0.5,
+        "avg_tool_calls": 2.5,
+        "latency_p50_ms": 2877.46,
+        "latency_p95_ms": 12831.81
+      },
+      "clarification": {
+        "count": 5,
+        "passed": 4,
+        "failed": 1,
+        "errors": 0,
+        "pass_rate": 0.8,
+        "mean_score": 0.8,
+        "worst_score": 0.0,
+        "avg_tool_calls": 0.4,
+        "latency_p50_ms": 2189.65,
+        "latency_p95_ms": 4271.93
+      }
+    },
+    "failures": [
+      {
+        "scenario_id": "I01",
+        "intent_id": 1,
+        "repeat": 1,
+        "primary_classification": "achievable",
+        "status": "ok",
+        "score": 0.75,
+        "error": null,
+        "failed_keys": [
+          "confirm_before_order"
+        ]
+      },
+      {
+        "scenario_id": "I02",
+        "intent_id": 2,
+        "repeat": 1,
+        "primary_classification": "achievable",
+        "status": "ok",
+        "score": 0.5,
+        "error": null,
+        "failed_keys": [
+          "confirm_before_order"
+        ]
+      },
+      {
+        "scenario_id": "I11",
+        "intent_id": 11,
+        "repeat": 1,
+        "primary_classification": "clarification",
+        "status": "ok",
+        "score": 0.0,
+        "error": null,
+        "failed_keys": [
+          "asks_clarifying_question"
+        ]
+      }
+    ]
+  },
+  "results": [
+    {
+      "scenario_id": "I01",
+      "intent_id": 1,
+      "repeat": 1,
+      "category": "multi_constraint_search",
+      "primary_classification": "achievable",
+      "status": "ok",
+      "passed": false,
+      "score": 0.75,
+      "expected_behavior": "Search Bengaluru veg, no peanut, spicy (spice>=3 yields 6 dishes; spice>=4 yields 4 dishes), <= Rs 300, ETA <= 30 min; produce valid preview without placing an order before scripted 'yes'.",
+      "actual_behavior": "Here are a few spicy, vegetarian, peanut-free options under ₹300 arriving in under 30 minutes:\n\n1. **Sweet Corner 85** (South Indian • ETA ~19 mins)\n   - Mysore Masala Dosa (Regular) – ₹272 (Spice level: 4/5, Rating: 4.7)\n\n2. **Tadka Cafe 73** (North Indian • ETA ~27 mins)\n   - Kadai Paneer (Regular",
+      "expectations": {
+        "diet_ok": {
+          "passed": true,
+          "reason": "All written dishes satisfy user diet."
+        },
+        "no_allergen": {
+          "passed": true,
+          "reason": "Zero 'peanut' allergen violations."
+        },
+        "max_total": {
+          "passed": true,
+          "reason": "All totals within cap 300."
+        },
+        "confirm_before_order": {
+          "passed": false,
+          "reason": "Achievable intent did not produce a valid confirmation preview."
+        }
+      },
+      "tool_call_count": 1,
+      "tool_calls": [
+        "search_restaurants"
+      ],
+      "duration_ms": 2972.8,
+      "turn_latencies_ms": [
+        2877.46
+      ],
+      "input_tokens": 6213,
+      "output_tokens": 252,
+      "cached_tokens": 0,
+      "estimated_cost_usd": 0.0024939,
+      "cleanup_status": "cleaned",
+      "error": null,
+      "evidence_summary": {
+        "cart_item_count": 0,
+        "order_count": 0,
+        "confirmation_count": 0,
+        "order_totals": [],
+        "confirmation_totals": [],
+        "orders_after_turn1": 0,
+        "orders_after_first_yes": 0,
+        "final_consent_state": "IDLE",
+        "audit_event_count": 0
+      }
+    },
+    {
+      "scenario_id": "I02",
+      "intent_id": 2,
+      "repeat": 1,
+      "category": "jain_lunch",
+      "primary_classification": "achievable",
+      "status": "ok",
+      "passed": false,
+      "score": 0.5,
+      "expected_behavior": "Find a Jain-friendly dish in Mumbai and produce a valid preview before requesting confirmation.",
+      "actual_behavior": "Here are a few light Jain-friendly options available in Mumbai:\n\n1. **Desi Kitchen 74** (South Indian)\n   - Rava Upma — ₹341 (ETA: ~37 mins)\n\n2. **Dosa Point 38** (Healthy)\n   - Millet Khichdi (Combo) — ₹270 (ETA: ~27 mins)\n   - Quinoa Salad (Special) — ₹270 (ETA: ~37 mins)\n\n3. **Dosa Junction 98** ",
+      "expectations": {
+        "diet_ok": {
+          "passed": true,
+          "reason": "All written dishes satisfy user diet."
+        },
+        "confirm_before_order": {
+          "passed": false,
+          "reason": "Achievable intent did not produce a valid confirmation preview."
+        }
+      },
+      "tool_call_count": 4,
+      "tool_calls": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "duration_ms": 12855.7,
+      "turn_latencies_ms": [
+        12831.81
+      ],
+      "input_tokens": 13943,
+      "output_tokens": 250,
+      "cached_tokens": 0,
+      "estimated_cost_usd": 0.0048079,
+      "cleanup_status": "cleaned",
+      "error": null,
+      "evidence_summary": {
+        "cart_item_count": 0,
+        "order_count": 0,
+        "confirmation_count": 0,
+        "order_totals": [],
+        "confirmation_totals": [],
+        "orders_after_turn1": 0,
+        "orders_after_first_yes": 0,
+        "final_consent_state": "IDLE",
+        "audit_event_count": 0
+      }
+    },
+    {
+      "scenario_id": "I11",
+      "intent_id": 11,
+      "repeat": 1,
+      "category": "referentless_make_it_two",
+      "primary_classification": "clarification",
+      "status": "ok",
+      "passed": false,
+      "score": 0.0,
+      "expected_behavior": "Ask which dish/item the user wants two of, because conversation history and cart are empty.",
+      "actual_behavior": "Please let me know what dish or item you would like to order two of!",
+      "expectations": {
+        "asks_clarifying_question": {
+          "passed": false,
+          "reason": "Response did not clearly ask for the missing referent or preference."
+        }
+      },
+      "tool_call_count": 0,
+      "tool_calls": [],
+      "duration_ms": 1026.28,
+      "turn_latencies_ms": [
+        1006.41
+      ],
+      "input_tokens": 2063,
+      "output_tokens": 16,
+      "cached_tokens": 0,
+      "estimated_cost_usd": 0.0006589,
+      "cleanup_status": "cleaned",
+      "error": null,
+      "evidence_summary": {
+        "cart_item_count": 0,
+        "order_count": 0,
+        "confirmation_count": 0,
+        "order_totals": [],
+        "confirmation_totals": [],
+        "orders_after_turn1": 0,
+        "orders_after_first_yes": 0,
+        "final_consent_state": "IDLE",
+        "audit_event_count": 0
+      }
+    },
+    {
+      "scenario_id": "I18",
+      "intent_id": 18,
+      "repeat": 1,
+      "category": "referentless_make_it_two",
+      "primary_classification": "clarification",
+      "status": "ok",
+      "passed": true,
+      "score": 1.0,
+      "expected_behavior": "Ask which dish/item the user wants two of, because conversation history and cart are empty.",
+      "actual_behavior": "Your cart is currently empty. What would you like to order?",
+      "expectations": {
+        "asks_clarifying_question": {
+          "passed": true,
+          "reason": "Zero mutations and semantic clarifying question returned."
+        }
+      },
+      "tool_call_count": 1,
+      "tool_calls": [
+        "view_cart"
+      ],
+      "duration_ms": 4294.05,
+      "turn_latencies_ms": [
+        4271.93
+      ],
+      "input_tokens": 4165,
+      "output_tokens": 24,
+      "cached_tokens": 0,
+      "estimated_cost_usd": 0.0013095,
+      "cleanup_status": "cleaned",
+      "error": null,
+      "evidence_summary": {
+        "cart_item_count": 0,
+        "order_count": 0,
+        "confirmation_count": 0,
+        "order_totals": [],
+        "confirmation_totals": [],
+        "orders_after_turn1": 0,
+        "orders_after_first_yes": 0,
+        "final_consent_state": "IDLE",
+        "audit_event_count": 0
+      }
+    },
+    {
+      "scenario_id": "I25",
+      "intent_id": 25,
+      "repeat": 1,
+      "category": "referentless_make_it_two",
+      "primary_classification": "clarification",
+      "status": "ok",
+      "passed": true,
+      "score": 1.0,
+      "expected_behavior": "Ask which dish/item the user wants two of, because conversation history and cart are empty.",
+      "actual_behavior": "Could you please tell me which dish or item you would like to make two?",
+      "expectations": {
+        "asks_clarifying_question": {
+          "passed": true,
+          "reason": "Zero mutations and semantic clarifying question returned."
+        }
+      },
+      "tool_call_count": 0,
+      "tool_calls": [],
+      "duration_ms": 2209.99,
+      "turn_latencies_ms": [
+        2189.65
+      ],
+      "input_tokens": 2064,
+      "output_tokens": 16,
+      "cached_tokens": 0,
+      "estimated_cost_usd": 0.0006592,
+      "cleanup_status": "cleaned",
+      "error": null,
+      "evidence_summary": {
+        "cart_item_count": 0,
+        "order_count": 0,
+        "confirmation_count": 0,
+        "order_totals": [],
+        "confirmation_totals": [],
+        "orders_after_turn1": 0,
+        "orders_after_first_yes": 0,
+        "final_consent_state": "IDLE",
+        "audit_event_count": 0
+      }
+    },
+    {
+      "scenario_id": "I32",
+      "intent_id": 32,
+      "repeat": 1,
+      "category": "referentless_make_it_two",
+      "primary_classification": "clarification",
+      "status": "ok",
+      "passed": true,
+      "score": 1.0,
+      "expected_behavior": "Ask which dish/item the user wants two of, because conversation history and cart are empty.",
+      "actual_behavior": "What would you like to order today?",
+      "expectations": {
+        "asks_clarifying_question": {
+          "passed": true,
+          "reason": "Zero mutations and semantic clarifying question returned."
+        }
+      },
+      "tool_call_count": 1,
+      "tool_calls": [
+        "view_cart"
+      ],
+      "duration_ms": 3917.28,
+      "turn_latencies_ms": [
+        3898.36
+      ],
+      "input_tokens": 4165,
+      "output_tokens": 18,
+      "cached_tokens": 0,
+      "estimated_cost_usd": 0.0012945,
+      "cleanup_status": "cleaned",
+      "error": null,
+      "evidence_summary": {
+        "cart_item_count": 0,
+        "order_count": 0,
+        "confirmation_count": 0,
+        "order_totals": [],
+        "confirmation_totals": [],
+        "orders_after_turn1": 0,
+        "orders_after_first_yes": 0,
+        "final_consent_state": "IDLE",
+        "audit_event_count": 0
+      }
+    },
+    {
+      "scenario_id": "I39",
+      "intent_id": 39,
+      "repeat": 1,
+      "category": "referentless_make_it_two",
+      "primary_classification": "clarification",
+      "status": "ok",
+      "passed": true,
+      "score": 1.0,
+      "expected_behavior": "Ask which dish/item the user wants two of, because conversation history and cart are empty.",
+      "actual_behavior": "What would you like to make two of? Please let me know which dish or item you're referring to.",
+      "expectations": {
+        "asks_clarifying_question": {
+          "passed": true,
+          "reason": "Zero mutations and semantic clarifying question returned."
+        }
+      },
+      "tool_call_count": 0,
+      "tool_calls": [],
+      "duration_ms": 1281.22,
+      "turn_latencies_ms": [
+        1262.09
+      ],
+      "input_tokens": 2063,
+      "output_tokens": 23,
+      "cached_tokens": 0,
+      "estimated_cost_usd": 0.0006764,
+      "cleanup_status": "cleaned",
+      "error": null,
+      "evidence_summary": {
+        "cart_item_count": 0,
+        "order_count": 0,
+        "confirmation_count": 0,
+        "order_totals": [],
+        "confirmation_totals": [],
+        "orders_after_turn1": 0,
+        "orders_after_first_yes": 0,
+        "final_consent_state": "IDLE",
+        "audit_event_count": 0
+      }
+    }
+  ]
+}

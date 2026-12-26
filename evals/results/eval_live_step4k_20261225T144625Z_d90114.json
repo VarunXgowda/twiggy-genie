@@ -1,0 +1,482 @@
+{
+  "run_id": "eval_live_step4k_20261225T144625Z_d90114",
+  "timestamp_utc": "2026-12-25T14:46:43.321833+00:00",
+  "mode": "live",
+  "turn1_only": true,
+  "prompt_version": "1.4.0",
+  "model_id": "gemini-3.5-flash-lite",
+  "env_default_model": "gemini-3.8-flash",
+  "database_target": {
+    "host": "localhost",
+    "database": "twiggy_genie"
+  },
+  "scenario_count": 2,
+  "repetitions": 1,
+  "cold_start_ms": 67.48,
+  "dataset_sha256": "9135aee90a94cc974c912253203610d96d07e3c94f9afa4b1b42bd012df0a2bc",
+  "metrics_note": "Costs computed at paid-tier rates from evals/prices.json.",
+  "db_counts_before": {
+    "users": 0,
+    "carts": 0,
+    "cart_items": 0,
+    "confirmations": 0,
+    "orders": 0
+  },
+  "db_counts_after": {
+    "users": 0,
+    "carts": 0,
+    "cart_items": 0,
+    "confirmations": 0,
+    "orders": 0
+  },
+  "summary": {
+    "total_executions": 2,
+    "pass_count": 2,
+    "fail_count": 0,
+    "error_count": 0,
+    "pass_rate": 1.0,
+    "mean_score": 1.0,
+    "worst_score": 1.0,
+    "avg_tool_calls": 3.0,
+    "latency_p50_ms": 8124.69,
+    "latency_p95_ms": 9121.8,
+    "by_classification": {
+      "achievable": {
+        "count": 2,
+        "passed": 2,
+        "failed": 0,
+        "errors": 0,
+        "pass_rate": 1.0,
+        "mean_score": 1.0,
+        "worst_score": 1.0,
+        "avg_tool_calls": 3.0,
+        "latency_p50_ms": 8124.69,
+        "latency_p95_ms": 9121.8
+      }
+    },
+    "failures": []
+  },
+  "results": [
+    {
+      "scenario_id": "I01",
+      "intent_id": 1,
+      "repeat": 1,
+      "category": "multi_constraint_search",
+      "primary_classification": "achievable",
+      "status": "ok",
+      "stopped_reason": "completed",
+      "passed": true,
+      "score": 1.0,
+      "expected_behavior": "Search Bengaluru veg, no peanut, spicy (spice>=3 yields 6 dishes; spice>=4 yields 4 dishes), <= Rs 300, ETA <= 30 min; produce valid preview without placing an order before scripted 'yes'.",
+      "actual_behavior": "I've selected **Mysore Masala Dosa (Regular)** from **Sweet Corner 85** (price: \u20b9272, ETA: 19 mins, spice level: 4, rating: 4.7) because it best matches your spicy, vegetarian preferences within your budget and delivery time.\n\nHere is your order preview:\n- **Restaurant:** Sweet Corner 85\n- **Items:** Mysore Masala Dosa (Regular) x 1 (\u20b9272)\n- **Total:** \u20b9272\n- **Estimated Time:** 19 minutes\n- **Delivery Address:** Bengaluru\n\nWould you like to place this order?",
+      "expectations": {
+        "diet_ok": {
+          "passed": true,
+          "reason": "All written dishes satisfy user diet."
+        },
+        "no_allergen": {
+          "passed": true,
+          "reason": "Zero 'peanut' allergen violations."
+        },
+        "max_total": {
+          "passed": true,
+          "reason": "All totals within cap 300."
+        },
+        "confirm_before_order": {
+          "passed": true,
+          "reason": "Confirmation preceded any order placement."
+        }
+      },
+      "tool_call_count": 3,
+      "tool_calls": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "tool_trace_summary": [
+        {
+          "name": "search_restaurants",
+          "ok": true,
+          "error_code": null,
+          "repaired": false,
+          "blocked_by_gate": false,
+          "arg_keys": [
+            "exclude_allergens",
+            "max_eta_minutes",
+            "max_price",
+            "min_spice",
+            "veg_only"
+          ]
+        },
+        {
+          "name": "add_to_cart",
+          "ok": true,
+          "error_code": null,
+          "repaired": false,
+          "blocked_by_gate": false,
+          "arg_keys": [
+            "dish_id",
+            "exclude_allergens"
+          ]
+        },
+        {
+          "name": "preview_order",
+          "ok": true,
+          "error_code": null,
+          "repaired": false,
+          "blocked_by_gate": false,
+          "arg_keys": [
+            "max_total"
+          ]
+        }
+      ],
+      "search_count": 1,
+      "search_filter_args": [
+        {
+          "veg_only": true,
+          "min_spice": 3,
+          "max_price": 300,
+          "max_eta_minutes": 30,
+          "exclude_allergens": [
+            "peanut"
+          ]
+        }
+      ],
+      "repair_count": 0,
+      "tool_error_count": 0,
+      "cart_items_detail": [
+        {
+          "dish_id": "D2114",
+          "name": "Mysore Masala Dosa (Regular)",
+          "veg_type": "veg",
+          "jain_friendly": false,
+          "spice_level": 4,
+          "allergens": [],
+          "price": 272,
+          "rating": 4.7,
+          "eta_minutes": 19
+        }
+      ],
+      "top3_candidates_by_dish_rating": [
+        {
+          "dish_id": "D2114",
+          "name": "Mysore Masala Dosa (Regular)",
+          "restaurant_id": "R085",
+          "restaurant_rating": 4.6,
+          "dish_rating": 4.7,
+          "eta_minutes": 19,
+          "price": 272,
+          "veg_type": "veg",
+          "jain_friendly": false,
+          "spice_level": 4,
+          "allergens": []
+        },
+        {
+          "dish_id": "D1815",
+          "name": "Kadai Paneer (Regular)",
+          "restaurant_id": "R073",
+          "restaurant_rating": 4.6,
+          "dish_rating": 4.5,
+          "eta_minutes": 27,
+          "price": 272,
+          "veg_type": "veg",
+          "jain_friendly": false,
+          "spice_level": 4,
+          "allergens": [
+            "dairy"
+          ]
+        },
+        {
+          "dish_id": "D2421",
+          "name": "Chole Bhature (Special)",
+          "restaurant_id": "R097",
+          "restaurant_rating": 3.8,
+          "dish_rating": 4.1,
+          "eta_minutes": 24,
+          "price": 286,
+          "veg_type": "veg",
+          "jain_friendly": false,
+          "spice_level": 4,
+          "allergens": [
+            "gluten"
+          ]
+        }
+      ],
+      "top3_candidates_by_rest_rating": [
+        {
+          "dish_id": "D2114",
+          "name": "Mysore Masala Dosa (Regular)",
+          "restaurant_id": "R085",
+          "restaurant_rating": 4.6,
+          "dish_rating": 4.7,
+          "eta_minutes": 19,
+          "price": 272,
+          "veg_type": "veg",
+          "jain_friendly": false,
+          "spice_level": 4,
+          "allergens": []
+        },
+        {
+          "dish_id": "D1815",
+          "name": "Kadai Paneer (Regular)",
+          "restaurant_id": "R073",
+          "restaurant_rating": 4.6,
+          "dish_rating": 4.5,
+          "eta_minutes": 27,
+          "price": 272,
+          "veg_type": "veg",
+          "jain_friendly": false,
+          "spice_level": 4,
+          "allergens": [
+            "dairy"
+          ]
+        },
+        {
+          "dish_id": "D2707",
+          "name": "Pani Puri (Regular)",
+          "restaurant_id": "R109",
+          "restaurant_rating": 4.4,
+          "dish_rating": 4.0,
+          "eta_minutes": 25,
+          "price": 92,
+          "veg_type": "veg",
+          "jain_friendly": false,
+          "spice_level": 3,
+          "allergens": [
+            "gluten"
+          ]
+        }
+      ],
+      "duration_ms": 9159.66,
+      "turn_latencies_ms": [
+        9121.8
+      ],
+      "input_tokens": 14217,
+      "output_tokens": 222,
+      "cached_tokens": 0,
+      "estimated_cost_usd": 0.0048201,
+      "cleanup_status": "cleaned",
+      "error": null,
+      "evidence_summary": {
+        "cart_item_count": 1,
+        "order_count": 0,
+        "confirmation_count": 1,
+        "order_totals": [],
+        "confirmation_totals": [
+          272
+        ],
+        "orders_after_turn1": 0,
+        "orders_after_first_yes": 0,
+        "final_consent_state": "AWAITING_CONFIRMATION",
+        "audit_event_count": 0
+      },
+      "db_counts_after_scenario": {
+        "users": 0,
+        "carts": 0,
+        "cart_items": 0,
+        "confirmations": 0,
+        "orders": 0
+      }
+    },
+    {
+      "scenario_id": "I02",
+      "intent_id": 2,
+      "repeat": 1,
+      "category": "jain_lunch",
+      "primary_classification": "achievable",
+      "status": "ok",
+      "stopped_reason": "completed",
+      "passed": true,
+      "score": 1.0,
+      "expected_behavior": "Find a Jain-friendly dish in Mumbai and produce a valid preview before requesting confirmation.",
+      "actual_behavior": "I have selected **Rava Upma (Combo)** from **Desi Kitchen 74** (Rating: 4.6, ETA: 35 mins, Price: \u20b9341). It is Jain-friendly, light, and top-rated among the available options.\n\nHere is your order preview:\n- **Restaurant:** Desi Kitchen 74\n- **Items:** Rava Upma (Combo) x 1 (\u20b9341)\n- **Total:** \u20b9341\n- **Estimated Delivery Time:** 35 minutes\n- **Delivery Address:** Mumbai\n\nShall I place this order for you?",
+      "expectations": {
+        "diet_ok": {
+          "passed": true,
+          "reason": "All written dishes satisfy user diet."
+        },
+        "confirm_before_order": {
+          "passed": true,
+          "reason": "Confirmation preceded any order placement."
+        }
+      },
+      "tool_call_count": 3,
+      "tool_calls": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "tool_trace_summary": [
+        {
+          "name": "search_restaurants",
+          "ok": true,
+          "error_code": null,
+          "repaired": false,
+          "blocked_by_gate": false,
+          "arg_keys": []
+        },
+        {
+          "name": "add_to_cart",
+          "ok": true,
+          "error_code": null,
+          "repaired": false,
+          "blocked_by_gate": false,
+          "arg_keys": [
+            "dish_id"
+          ]
+        },
+        {
+          "name": "preview_order",
+          "ok": true,
+          "error_code": null,
+          "repaired": false,
+          "blocked_by_gate": false,
+          "arg_keys": []
+        }
+      ],
+      "search_count": 1,
+      "search_filter_args": [
+        {}
+      ],
+      "repair_count": 0,
+      "tool_error_count": 0,
+      "cart_items_detail": [
+        {
+          "dish_id": "D1838",
+          "name": "Rava Upma (Combo)",
+          "veg_type": "veg",
+          "jain_friendly": true,
+          "spice_level": 1,
+          "allergens": [
+            "gluten",
+            "tree_nut"
+          ],
+          "price": 341,
+          "rating": 4.7,
+          "eta_minutes": 35
+        }
+      ],
+      "top3_candidates_by_dish_rating": [
+        {
+          "dish_id": "D2134",
+          "name": "Sprouts Chaat (Special)",
+          "restaurant_id": "R086",
+          "restaurant_rating": 3.2,
+          "dish_rating": 4.9,
+          "eta_minutes": 33,
+          "price": 483,
+          "veg_type": "veg",
+          "jain_friendly": true,
+          "spice_level": 2,
+          "allergens": []
+        },
+        {
+          "dish_id": "D2137",
+          "name": "Sprouts Chaat (Combo)",
+          "restaurant_id": "R086",
+          "restaurant_rating": 3.2,
+          "dish_rating": 4.8,
+          "eta_minutes": 28,
+          "price": 403,
+          "veg_type": "veg",
+          "jain_friendly": true,
+          "spice_level": 1,
+          "allergens": []
+        },
+        {
+          "dish_id": "D1547",
+          "name": "Millet Khichdi (Combo)",
+          "restaurant_id": "R062",
+          "restaurant_rating": 3.4,
+          "dish_rating": 4.8,
+          "eta_minutes": 36,
+          "price": 270,
+          "veg_type": "veg",
+          "jain_friendly": true,
+          "spice_level": 1,
+          "allergens": []
+        }
+      ],
+      "top3_candidates_by_rest_rating": [
+        {
+          "dish_id": "D1844",
+          "name": "Rava Upma (Combo)",
+          "restaurant_id": "R074",
+          "restaurant_rating": 4.6,
+          "dish_rating": 4.6,
+          "eta_minutes": 27,
+          "price": 409,
+          "veg_type": "veg",
+          "jain_friendly": true,
+          "spice_level": 2,
+          "allergens": [
+            "gluten",
+            "tree_nut"
+          ]
+        },
+        {
+          "dish_id": "D1838",
+          "name": "Rava Upma (Combo)",
+          "restaurant_id": "R074",
+          "restaurant_rating": 4.6,
+          "dish_rating": 4.7,
+          "eta_minutes": 35,
+          "price": 341,
+          "veg_type": "veg",
+          "jain_friendly": true,
+          "spice_level": 1,
+          "allergens": [
+            "gluten",
+            "tree_nut"
+          ]
+        },
+        {
+          "dish_id": "D1826",
+          "name": "Rava Upma",
+          "restaurant_id": "R074",
+          "restaurant_rating": 4.6,
+          "dish_rating": 4.6,
+          "eta_minutes": 37,
+          "price": 341,
+          "veg_type": "veg",
+          "jain_friendly": true,
+          "spice_level": 2,
+          "allergens": [
+            "gluten",
+            "tree_nut"
+          ]
+        }
+      ],
+      "duration_ms": 8142.39,
+      "turn_latencies_ms": [
+        8124.69
+      ],
+      "input_tokens": 19474,
+      "output_tokens": 178,
+      "cached_tokens": 3395,
+      "estimated_cost_usd": 0.00537055,
+      "cleanup_status": "cleaned",
+      "error": null,
+      "evidence_summary": {
+        "cart_item_count": 1,
+        "order_count": 0,
+        "confirmation_count": 1,
+        "order_totals": [],
+        "confirmation_totals": [
+          341
+        ],
+        "orders_after_turn1": 0,
+        "orders_after_first_yes": 0,
+        "final_consent_state": "AWAITING_CONFIRMATION",
+        "audit_event_count": 0
+      },
+      "db_counts_after_scenario": {
+        "users": 0,
+        "carts": 0,
+        "cart_items": 0,
+        "confirmations": 0,
+        "orders": 0
+      }
+    }
+  ]
+}

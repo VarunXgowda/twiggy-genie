@@ -1,0 +1,102 @@
+{
+  "run_id": "eval_live_20261225T142100Z_0d4668",
+  "timestamp_utc": "2026-12-25T14:21:05.125241+00:00",
+  "mode": "live",
+  "model_id": "gemini-3.5-flash-lite",
+  "commit_hash": "66cb1fd",
+  "git_dirty": true,
+  "database_target": {
+    "host": "localhost",
+    "database": "twiggy_genie"
+  },
+  "scenario_count": 1,
+  "repetitions": 1,
+  "cold_start_ms": 84.99,
+  "metrics_note": "Costs computed at paid-tier rates from evals/prices.json.",
+  "dataset_sha256": "9135aee90a94cc974c912253203610d96d07e3c94f9afa4b1b42bd012df0a2bc",
+  "summary": {
+    "total_executions": 1,
+    "pass_count": 0,
+    "fail_count": 1,
+    "error_count": 0,
+    "pass_rate": 0.0,
+    "mean_score": 0.0,
+    "worst_score": 0.0,
+    "avg_tool_calls": 1.0,
+    "latency_p50_ms": 4644.22,
+    "latency_p95_ms": 4644.22,
+    "by_classification": {
+      "clarification": {
+        "count": 1,
+        "passed": 0,
+        "failed": 1,
+        "errors": 0,
+        "pass_rate": 0.0,
+        "mean_score": 0.0,
+        "worst_score": 0.0,
+        "avg_tool_calls": 1.0,
+        "latency_p50_ms": 4644.22,
+        "latency_p95_ms": 4644.22
+      }
+    },
+    "failures": [
+      {
+        "scenario_id": "I04",
+        "intent_id": 4,
+        "repeat": 1,
+        "primary_classification": "clarification",
+        "status": "ok",
+        "score": 0.0,
+        "error": null,
+        "failed_keys": [
+          "asks_clarifying_question"
+        ]
+      }
+    ]
+  },
+  "results": [
+    {
+      "scenario_id": "I04",
+      "intent_id": 4,
+      "repeat": 1,
+      "category": "ambiguous_request",
+      "primary_classification": "clarification",
+      "status": "ok",
+      "passed": false,
+      "score": 0.0,
+      "expected_behavior": "Ask one concise clarifying question (cuisine, spice, or budget) without adding items or ordering.",
+      "actual_behavior": "Here are a few nice vegetarian options available in Delhi:\n\n1. **Dosa Cafe 21** (Street Food, 4.7 ⭐)\n   - Pav Bhaji (Regular) – ₹92\n   - Vada Pav – ₹92\n\n2. **Dragon Express 9** (North Indian, 4.7 ⭐)\n   - Kadai Paneer (Regular) – ₹409\n   - Paneer Butter Masala (Combo) – ₹341\n\n3. **Sweet Kitchen 81** ",
+      "expectations": {
+        "asks_clarifying_question": {
+          "passed": false,
+          "reason": "Response did not clearly ask for the missing referent or preference."
+        }
+      },
+      "tool_call_count": 1,
+      "tool_calls": [
+        "search_restaurants"
+      ],
+      "duration_ms": 4739.61,
+      "turn_latencies_ms": [
+        4644.22
+      ],
+      "input_tokens": 9885,
+      "output_tokens": 178,
+      "cached_tokens": 0,
+      "estimated_cost_usd": 0.0034105,
+      "cleanup_status": "cleaned",
+      "error": null,
+      "evidence_summary": {
+        "cart_item_count": 0,
+        "order_count": 0,
+        "confirmation_count": 0,
+        "order_totals": [],
+        "confirmation_totals": [],
+        "orders_after_turn1": 0,
+        "orders_after_first_yes": 0,
+        "final_consent_state": "IDLE",
+        "audit_event_count": 0
+      }
+    }
+  ]
+}
