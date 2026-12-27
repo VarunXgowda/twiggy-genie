@@ -104,9 +104,11 @@ Select **Transport:** `Streamable HTTP`, **URL:** `https://twiggy-genie-api-i8q9
 
 Add a custom remote MCP connector for `https://twiggy-genie-api-i8q9.onrender.com/mcp` with header `Authorization: Bearer <your-token>`. If your plan does not expose custom headers directly, use a local `mcp-remote` bridge passing `Authorization` via environment variable.
 
-### Antigravity (Verified in Phase 6 — textual record)
+### Verification Evidence (MCP Inspector vs. Antigravity)
 
-Verified connected to `https://twiggy-genie-api-i8q9.onrender.com/mcp` via Streamable HTTP + Bearer auth, exposing all **8** exact tools (`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`). *(MCP Inspector, Cursor, and Claude Desktop setup snippets above are provided as connection guides; recorded walkthrough evidence for external clients is currently **`NOT VERIFIED`** and no screenshot/video file is committed in this repository.)*
+- **Official MCP Inspector (`v2.13.0`, primary evidence — `PASS`):** Verified live against `https://twiggy-genie-api-i8q9.onrender.com/mcp` (`Streamable HTTP`, `MCP 2025-11-25`) covering unauthenticated rejection (`401`), authenticated initialization, discovery of all **8** exact tools, and safe read-only calls (`search_restaurants`, `get_menu`, `view_cart`). See [MCP Inspector Verification Report](./docs/mcp-evidence/MCP_INSPECTOR_VERIFICATION.md) and its 6 genuine redacted screenshots under `docs/mcp-evidence/`.
+- **Antigravity (`twiggy-genie` MCP client, secondary check — `PASS`):** Independently verified in Phase 6 and again via live read-only calls (`view_cart`, `search_restaurants`, `get_menu`) confirming per-user isolation against the Inspector disposable user.
+- **Cursor / Claude Desktop:** **`NOT VERIFIED`** (setup guides above are provided for reference; neither client was executed in this environment).
 
 ---
 
@@ -384,7 +386,7 @@ cd apps/api && PYTHONPATH=../..:. poetry run python -m evals.run --mode live --m
 - Render Free tier sleeps after ~15 idle minutes (first request may take ~30–60s to wake).
 - Minor UI hydration notes observed during Preview/R2 QA: on initial direct load/reload of `/orders` and `/orders/<id>`, restaurant titles briefly show ID fallback (`Restaurant R031`) until restaurant metadata resolves; on `/profile` reload, the topbar Cart pill briefly shows `0` until client cart state hydrates.
 - `apps/web` tests emit a non-blocking `MODULE_TYPELESS_PACKAGE_JSON` warning under `node --test`; `npm ci` notes an `eslint@9.39.5` deprecation notice and `2` `npm audit` vulnerabilities (`1` moderate, `1` high).
-- **Demo video is not yet recorded** (pending), and no recorded MCP Inspector / Cursor / Claude Desktop artifact is committed in this repository (`NOT VERIFIED`).
+- **Demo video is not yet recorded** (pending). Official MCP Inspector evidence is committed under [docs/mcp-evidence/MCP_INSPECTOR_VERIFICATION.md](./docs/mcp-evidence/MCP_INSPECTOR_VERIFICATION.md); Cursor and Claude Desktop remain `NOT VERIFIED`.
 
 ---
 
@@ -392,6 +394,7 @@ cd apps/api && PYTHONPATH=../..:. poetry run python -m evals.run --mode live --m
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — System design, diagrams, security, decisions `D1–D7` & `F10`
 - [DEPLOYMENT.md](./DEPLOYMENT.md) — Render + Neon setup, pooled vs direct connections, verification & backups
+- [docs/mcp-evidence/MCP_INSPECTOR_VERIFICATION.md](./docs/mcp-evidence/MCP_INSPECTOR_VERIFICATION.md) — Official MCP Inspector verification report & 6 screenshots (`PASS`), plus Antigravity client check (`PASS`)
 - [docs/phase9_final_evaluation_report.md](./docs/phase9_final_evaluation_report.md) — Consolidated Phase 9 evaluation report
 - [docs/phase10_g1_implementation_report.md](./docs/phase10_g1_implementation_report.md) & [docs/phase10_g1_live_verification_report.md](./docs/phase10_g1_live_verification_report.md) — G1 streaming reports
 - [docs/phase10_g2_implementation_report.md](./docs/phase10_g2_implementation_report.md) — G2 preference memory report
