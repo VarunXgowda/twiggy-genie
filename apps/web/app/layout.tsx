@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Twiggy Genie",
   description:
-    "Safety-first AI food ordering powered by MCP commerce tools and explicit order confirmation.",
+    "Indian food delivery screened for your diet, allergens, and budget with explicit order confirmation.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

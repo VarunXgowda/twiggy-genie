@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthContext";
 import { Button } from "@/components/ui/Button";
+import { ColdStartNotice } from "@/components/ui/ColdStartNotice";
 import {
   Card,
   CardContent,
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { ApiError, safeInternalPath } from "@/lib/api-client";
 
 function LoginForm() {
@@ -21,7 +23,7 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const { status, login } = useAuth();
 
-  const nextPath = safeInternalPath(searchParams.get("next"), "/chat");
+  const nextPath = safeInternalPath(searchParams.get("next"), "/discover");
   const registered = searchParams.get("registered") === "1";
 
   const [email, setEmail] = useState("");
@@ -104,9 +106,8 @@ function LoginForm() {
             required
           />
 
-          <Input
+          <PasswordInput
             label="Password"
-            type="password"
             name="password"
             autoComplete="current-password"
             placeholder="Your password"
@@ -114,6 +115,8 @@ function LoginForm() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+
+          <ColdStartNotice active={submitting} />
 
           <Button type="submit" size="lg" className="w-full" loading={submitting}>
             Sign in

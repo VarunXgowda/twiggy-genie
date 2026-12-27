@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Biryani">
+  <rect width="320" height="200" fill="#FEF6E7"/>
+  <circle cx="270" cy="36" r="56" fill="#FDE68A" opacity="0.55"/>
+  <circle cx="56" cy="176" r="52" fill="#FFF3EB"/>
+  <ellipse cx="160" cy="138" rx="84" ry="26" fill="#E6DFD6"/>
+  <path d="M84 96 C84 152, 236 152, 236 96 Z" fill="#C84B11"/>
+  <path d="M90 96 C90 136, 230 136, 230 96 Z" fill="#9F3A0D" opacity="0.3"/>
+  <ellipse cx="160" cy="96" rx="76" ry="26" fill="#FFFFFF" stroke="#CFC5B8" stroke-width="3"/>
+  <ellipse cx="160" cy="96" rx="66" ry="20" fill="#FDE68A"/>
+  <path d="M118 96 Q135 84 152 96 T186 96 T210 92" stroke="#D97706" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <ellipse cx="144" cy="90" rx="8" ry="4" transform="rotate(-20 144 90)" fill="#16794A"/>
+  <ellipse cx="182" cy="100" rx="7" ry="3.5" transform="rotate(24 182 100)" fill="#16794A"/>
+  <circle cx="162" cy="86" r="4.5" fill="#C84B11"/>
+  <path d="M136 62 Q132 48 138 38 M160 58 Q156 42 162 32 M184 62 Q180 48 186 38" stroke="#D97706" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.5"/>
+</svg>

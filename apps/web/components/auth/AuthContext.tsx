@@ -14,7 +14,9 @@ import { useRouter } from "next/navigation";
 import { apiClient, ApiError } from "@/lib/api-client";
 import {
   clearStoredToken,
+  getStoredEmail,
   getStoredToken,
+  setStoredEmail,
   setStoredToken,
 } from "@/lib/token-store";
 import type {
@@ -30,6 +32,7 @@ export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 export interface AuthContextValue {
   status: AuthStatus;
   user: UserResponse | null;
+  email: string | null;
   profile: ProfileResponse | null;
   login: (payload: LoginRequest) => Promise<void>;
   signup: (payload: SignupRequest) => Promise<SignupResponse>;
@@ -45,12 +48,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<UserResponse | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
   const [profile, setProfileState] = useState<ProfileResponse | null>(null);
   const redirectingRef = useRef(false);
 
   const clearAuthState = useCallback(() => {
     clearStoredToken();
     setUser(null);
+    setEmail(null);
     setProfileState(null);
     setStatus("unauthenticated");
   }, []);
@@ -90,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .getProfile({ token, notifyUnauthorized: false, signal: controller.signal })
       .then((loadedProfile) => {
         if (!active) return;
+        setEmail(getStoredEmail());
         setProfileState(loadedProfile);
         setStatus("authenticated");
       })
@@ -116,7 +122,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (payload: LoginRequest) => {
     const response = await apiClient.login(payload);
     setStoredToken(response.token, response.expires_at);
+    setStoredEmail(response.user.email ?? payload.email);
     setUser(response.user);
+    setEmail(response.user.email ?? payload.email);
     try {
       const loadedProfile = await apiClient.getProfile({
         token: response.token,
@@ -159,6 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       user,
+      email: user?.email ?? email,
       profile,
       login,
       signup,
@@ -174,7 +183,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshProfile,
       setProfile: setProfileState,
     }),
-    [status, user, profile, login, signup, logout, clearAuthState, router, refreshProfile],
+    [status, user, email, profile, login, signup, logout, clearAuthState, router, refreshProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

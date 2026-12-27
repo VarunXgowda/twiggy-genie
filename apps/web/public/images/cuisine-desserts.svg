@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Desserts">
+  <rect width="320" height="200" fill="#FEF6E7"/>
+  <circle cx="250" cy="52" r="52" fill="#FFF3EB"/>
+  <circle cx="72" cy="160" r="46" fill="#EDF8F2"/>
+  <ellipse cx="160" cy="138" rx="76" ry="22" fill="#E6DFD6"/>
+  <path d="M98 98 C98 148, 222 148, 222 98 Z" fill="#D97706"/>
+  <ellipse cx="160" cy="98" rx="62" ry="20" fill="#FFF3EB" stroke="#D97706" stroke-width="3"/>
+  <circle cx="136" cy="96" r="18" fill="#C84B11"/>
+  <circle cx="178" cy="92" r="18" fill="#9F3A0D"/>
+  <circle cx="158" cy="106" r="17" fill="#B45309"/>
+  <circle cx="132" cy="90" r="4" fill="#FEF6E7" opacity="0.5"/>
+  <circle cx="174" cy="86" r="4" fill="#FEF6E7" opacity="0.5"/>
+  <ellipse cx="156" cy="82" rx="6" ry="3" fill="#16794A"/>
+  <ellipse cx="168" cy="86" rx="5" ry="2.5" transform="rotate(28 168 86)" fill="#16794A"/>
+</svg>

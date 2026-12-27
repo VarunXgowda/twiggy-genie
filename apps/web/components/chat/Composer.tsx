@@ -87,6 +87,7 @@ export function Composer({
           loading={submitting}
           disabled={!canSubmit}
           aria-label="Send message"
+          className="disabled:border-border-strong disabled:bg-surface-subtle disabled:text-ink-subtle disabled:opacity-100"
         >
           <SendIcon size={14} />
           Send

@@ -11,6 +11,8 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Modal } from "@/components/ui/Modal";
 import { ShoppingBagIcon } from "@/components/ui/Icons";
 import { useOrderPreview } from "@/hooks/useOrderPreview";
+import { isCartItemBusy, isPreviewButtonLoading } from "@/lib/chat-utils";
+import { isValidRestaurantId } from "@/lib/catalog-utils";
 import { CartBadge } from "./CartBadge";
 import { useCartContext } from "./CartContext";
 import { CartItem } from "./CartItem";
@@ -35,7 +37,7 @@ export function CartPanel({ onNavigate }: CartPanelProps) {
     clearError,
   } = useCartContext();
 
-  const { requestPreview, status: previewStatus } = useOrderPreview();
+  const { requestPreview, status: previewStatus, modalOpen } = useOrderPreview();
   const [clearModalOpen, setClearModalOpen] = useState(false);
 
   async function handleReviewOrder() {
@@ -88,7 +90,17 @@ export function CartPanel({ onNavigate }: CartPanelProps) {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <CardTitle className="truncate text-sm">
-                    {cart.restaurant?.name ?? "Active cart"}
+                    {cart.restaurant && isValidRestaurantId(cart.restaurant.restaurant_id) ? (
+                      <Link
+                        href={`/restaurants/${encodeURIComponent(cart.restaurant.restaurant_id)}`}
+                        onClick={onNavigate}
+                        className="hover:text-accent hover:underline"
+                      >
+                        {cart.restaurant.name}
+                      </Link>
+                    ) : (
+                      (cart.restaurant?.name ?? "Active cart")
+                    )}
                   </CardTitle>
                   <CardDescription className="truncate text-xs">
                     {[cart.restaurant?.cuisine, cart.restaurant?.city]
@@ -112,12 +124,12 @@ export function CartPanel({ onNavigate }: CartPanelProps) {
             <CardContent className="space-y-3 pt-1">
               <ul className="divide-y divide-border">
                 {cart.items.map((item) => {
-                  const busy = mutating && (!mutatingDishId || mutatingDishId === item.dish_id);
+                  const busy = isCartItemBusy(mutating, mutatingDishId, item.dish_id);
                   return (
                     <CartItem
                       key={item.dish_id}
                       item={item}
-                      busy={busy || mutating}
+                      busy={busy}
                       onIncrease={() =>
                         void setItemQuantity(item.dish_id, item.quantity + 1)
                       }
@@ -147,11 +159,11 @@ export function CartPanel({ onNavigate }: CartPanelProps) {
                   variant="primary"
                   size="md"
                   className="w-full"
-                  loading={previewStatus === "loading"}
+                  loading={isPreviewButtonLoading(previewStatus, modalOpen)}
                   disabled={mutating || cart.items.length === 0}
                   onClick={() => void handleReviewOrder()}
                 >
-                  Review Order
+                  Review &amp; Checkout
                 </Button>
                 <div className="flex items-center justify-end">
                   <Button
@@ -177,8 +189,9 @@ export function CartPanel({ onNavigate }: CartPanelProps) {
           </CardHeader>
           <CardContent className="space-y-2 text-xs leading-relaxed text-ink-muted">
             <p>
-              Totals, ETAs, and dietary checks come directly from the backend.
-              Order preview, confirmation, and placement arrive in the next step.
+              Totals, ETAs, and dietary checks are calculated server-side. Click
+              Review &amp; Checkout to preview your order and proceed to explicit
+              confirmation.
             </p>
             <Link
               href="/orders"

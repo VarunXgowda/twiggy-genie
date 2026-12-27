@@ -13,6 +13,11 @@ export function PreviewSummary({ preview }: PreviewSummaryProps) {
         <span className="font-mono">₹{preview.subtotal}</span>
       </div>
 
+      <div className="flex items-center justify-between text-ink-muted">
+        <span>Delivery &amp; taxes</span>
+        <span className="font-mono text-success">Included (₹0)</span>
+      </div>
+
       {preview.etaMinutes !== null ? (
         <div className="flex items-center justify-between text-ink-muted">
           <span>Estimated delivery time</span>
@@ -35,8 +40,7 @@ export function PreviewSummary({ preview }: PreviewSummaryProps) {
             <span>Above ₹2,000 threshold</span>
           </div>
           <p className="mt-1">
-            When confirmation is enabled in Step 6B, orders above ₹2,000 require a
-            second explicit confirmation before placement.
+            Orders above ₹2,000 require a second explicit confirmation before placement.
           </p>
         </div>
       ) : null}

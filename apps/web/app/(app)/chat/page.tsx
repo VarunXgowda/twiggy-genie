@@ -43,7 +43,7 @@ export default function ChatIndexPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-11rem)] flex-col justify-between gap-6 lg:h-[calc(100vh-3.5rem)] lg:min-h-0">
+    <div className="flex min-h-[calc(100vh-14rem)] flex-col justify-between gap-6 lg:h-[calc(100vh-7rem)] lg:min-h-0">
       <div className="space-y-6">
         <div>
           <Badge tone="neutral" className="mb-2 font-mono text-[11px] uppercase tracking-wider">

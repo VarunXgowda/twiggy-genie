@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { ColdStartNotice } from "@/components/ui/ColdStartNotice";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { useAuth } from "./AuthContext";
 
@@ -22,8 +23,9 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (status === "loading") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-paper">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-paper px-4">
         <LoadingState label="Restoring your session…" />
+        <ColdStartNotice active />
       </div>
     );
   }

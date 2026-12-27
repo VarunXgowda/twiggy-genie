@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthContext";
 import { Button } from "@/components/ui/Button";
+import { ColdStartNotice } from "@/components/ui/ColdStartNotice";
 import {
   Card,
   CardContent,
@@ -13,6 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { ApiError } from "@/lib/api-client";
 import {
   CANONICAL_ALLERGENS,
@@ -41,7 +43,7 @@ export default function SignupPage() {
 
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace("/chat");
+      router.replace("/discover");
     }
   }, [status, router]);
 
@@ -128,31 +130,32 @@ export default function SignupPage() {
           </div>
         ) : null}
 
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <Input
-            label="Full name"
-            name="name"
-            autoComplete="name"
-            placeholder="Optional"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={120}
-          />
+        <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <Input
+              label="Full name"
+              name="name"
+              autoComplete="name"
+              placeholder="Optional"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={120}
+            />
 
-          <Input
-            label="Email"
-            type="email"
-            name="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
+            <Input
+              label="Email"
+              type="email"
+              name="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
 
-          <Input
+          <PasswordInput
             label="Password"
-            type="password"
             name="password"
             autoComplete="new-password"
             hint="At least 8 characters."
@@ -164,7 +167,7 @@ export default function SignupPage() {
             required
           />
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-3.5 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="signup-diet" className="text-sm font-medium text-ink">
                 Diet
@@ -173,7 +176,7 @@ export default function SignupPage() {
                 id="signup-diet"
                 value={diet}
                 onChange={(e) => setDiet(e.target.value as DietValue)}
-                className="h-10 rounded-lg border border-border-strong bg-surface px-3 text-sm text-ink hover:border-stone-400 focus:border-accent"
+                className="h-11 rounded-[10px] border border-border-strong bg-surface px-3 text-sm text-ink hover:border-ink-subtle focus:border-accent sm:h-10"
               >
                 {DIET_VALUES.map((value) => (
                   <option key={value} value={value}>
@@ -191,7 +194,7 @@ export default function SignupPage() {
                 id="signup-city"
                 value={city}
                 onChange={(e) => setCity(e.target.value as CityValue)}
-                className="h-10 rounded-lg border border-border-strong bg-surface px-3 text-sm text-ink hover:border-stone-400 focus:border-accent"
+                className="h-11 rounded-[10px] border border-border-strong bg-surface px-3 text-sm text-ink hover:border-ink-subtle focus:border-accent sm:h-10"
               >
                 {CITY_VALUES.map((value) => (
                   <option key={value} value={value}>
@@ -202,11 +205,11 @@ export default function SignupPage() {
             </div>
           </div>
 
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-ink">
+          <fieldset className="space-y-2 rounded-[12px] border border-border bg-paper/70 p-3">
+            <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">
               Allergens to exclude
             </legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {CANONICAL_ALLERGENS.map((item) => {
                 const selected = allergens.includes(item);
                 return (
@@ -215,7 +218,7 @@ export default function SignupPage() {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => toggleAllergen(item)}
-                    className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                       selected
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-border-strong bg-surface text-ink-muted hover:bg-surface-subtle"
@@ -230,13 +233,13 @@ export default function SignupPage() {
               label="Other allergens (comma-separated)"
               name="customAllergens"
               placeholder="e.g. sesame, fish"
-              hint="Unknown allergens are saved and treated as blocking by the backend policy."
+              hint="Unknown allergens are saved and treated as blocking for safety."
               value={customAllergen}
               onChange={(e) => setCustomAllergen(e.target.value)}
             />
           </fieldset>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-3.5 sm:grid-cols-2">
             <Input
               label="Default budget (₹)"
               type="number"
@@ -256,6 +259,8 @@ export default function SignupPage() {
               maxLength={300}
             />
           </div>
+
+          <ColdStartNotice active={submitting} />
 
           <Button type="submit" size="lg" className="w-full" loading={submitting}>
             Create account

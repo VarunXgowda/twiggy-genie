@@ -23,9 +23,9 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-xs gap-1.5 rounded-md",
-  md: "h-10 px-4 text-sm gap-2 rounded-lg",
-  lg: "h-11 px-5 text-sm gap-2 rounded-lg",
+  sm: "h-8 px-3 text-xs gap-1.5 rounded-[8px]",
+  md: "h-10 px-4 text-sm gap-2 rounded-[10px]",
+  lg: "h-11 px-5 text-sm gap-2 rounded-[10px]",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
