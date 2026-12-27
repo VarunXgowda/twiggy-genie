@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Street Food">
+  <rect width="320" height="200" fill="#FFF3EB"/>
+  <circle cx="256" cy="48" r="54" fill="#FEF6E7"/>
+  <ellipse cx="160" cy="116" rx="92" ry="36" fill="#FFFFFF" stroke="#CFC5B8" stroke-width="3"/>
+  <circle cx="120" cy="110" r="22" fill="#D97706"/>
+  <circle cx="120" cy="110" r="16" fill="#FDE68A"/>
+  <circle cx="162" cy="106" r="24" fill="#D97706"/>
+  <circle cx="162" cy="106" r="18" fill="#16794A" opacity="0.8"/>
+  <circle cx="204" cy="112" r="21" fill="#D97706"/>
+  <circle cx="204" cy="112" r="15" fill="#C84B11" opacity="0.85"/>
+  <circle cx="120" cy="108" r="5" fill="#16794A"/>
+  <circle cx="162" cy="104" r="5" fill="#FFFFFF"/>
+  <circle cx="204" cy="110" r="5" fill="#FEF6E7"/>
+</svg>

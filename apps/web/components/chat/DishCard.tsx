@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { CheckCircleIcon, PlusIcon } from "@/components/ui/Icons";
+import { CheckCircleIcon, ClockIcon, FlameIcon, PlusIcon, StarIcon } from "@/components/ui/Icons";
+import { VegMark } from "@/components/ui/VegMark";
 import { useCart } from "@/hooks/useCart";
 import type { SseDish } from "@/lib/sse-types";
 
@@ -13,19 +14,6 @@ export interface DishCardProps {
   dish: SseDish;
   restaurantId?: string;
   restaurantName?: string;
-}
-
-function vegBadge(vegType: SseDish["veg_type"]): { label: string; tone: BadgeTone } | null {
-  switch (vegType) {
-    case "veg":
-      return { label: "Veg", tone: "success" };
-    case "egg":
-      return { label: "Egg", tone: "warning" };
-    case "nonveg":
-      return { label: "Non-veg", tone: "danger" };
-    default:
-      return null;
-  }
 }
 
 export function DishCard({ dish, restaurantId, restaurantName }: DishCardProps) {
@@ -39,7 +27,6 @@ export function DishCard({ dish, restaurantId, restaurantName }: DishCardProps) 
     return () => window.clearTimeout(timer);
   }, [justAdded]);
 
-  const diet = vegBadge(dish.veg_type);
   const spice =
     typeof dish.spice_level === "number" && dish.spice_level >= 0
       ? Math.min(5, Math.round(dish.spice_level))
@@ -66,63 +53,67 @@ export function DishCard({ dish, restaurantId, restaurantName }: DishCardProps) 
   }
 
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-paper px-3 py-2.5">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-ink">
-            {dish.name ?? dish.dish_id ?? "Dish"}
-          </p>
-          {dish.dish_id ? (
-            <p className="font-mono text-[10px] text-ink-subtle">{dish.dish_id}</p>
+    <div className="flex flex-col gap-2 rounded-[12px] border border-border bg-paper/75 px-3.5 py-2.5 transition-colors hover:border-border-strong hover:bg-surface">
+      <div className="flex items-start justify-between gap-2.5">
+        <div className="flex min-w-0 items-start gap-2">
+          {dish.veg_type ? (
+            <VegMark type={dish.veg_type} className="mt-1 shrink-0" />
           ) : null}
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-ink">
+              {dish.name ?? dish.dish_id ?? "Dish"}
+            </p>
+            {typeof dish.price === "number" ? (
+              <p className="mt-0.5 text-sm font-bold tabular-nums text-ink">
+                ₹{dish.price}
+              </p>
+            ) : null}
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {typeof dish.price === "number" ? (
-            <span className="font-mono text-sm font-semibold text-ink">
-              ₹{dish.price}
-            </span>
-          ) : null}
-          {canAdd ? (
-            <Button
-              type="button"
-              size="sm"
-              variant={justAdded ? "secondary" : "primary"}
-              loading={isAddingThis}
-              disabled={mutating}
-              onClick={() => void handleAdd()}
-              aria-label={`Add ${dish.name ?? dish.dish_id} to cart`}
-            >
-              {justAdded ? (
-                <>
-                  <CheckCircleIcon size={13} className="text-success" />
-                  Added
-                </>
-              ) : (
-                <>
-                  <PlusIcon size={13} />
-                  Add
-                </>
-              )}
-            </Button>
-          ) : null}
-        </div>
+
+        {canAdd ? (
+          <Button
+            type="button"
+            size="sm"
+            variant={justAdded ? "secondary" : "primary"}
+            loading={isAddingThis}
+            disabled={mutating}
+            onClick={() => void handleAdd()}
+            aria-label={`Add ${dish.name ?? dish.dish_id} to cart`}
+            className="shrink-0"
+          >
+            {justAdded ? (
+              <>
+                <CheckCircleIcon size={13} className="text-success" />
+                Added
+              </>
+            ) : (
+              <>
+                <PlusIcon size={13} />
+                Add
+              </>
+            )}
+          </Button>
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        {diet ? <Badge tone={diet.tone}>{diet.label}</Badge> : null}
         {dish.jain_friendly ? <Badge tone="success">Jain</Badge> : null}
-        {spice !== null ? (
-          <Badge tone={spice >= 4 ? "accent" : "neutral"} className="font-mono">
+        {spice !== null && spice >= 2 ? (
+          <Badge tone={spice >= 4 ? "accent" : "neutral"} className="gap-1 tabular-nums">
+            <FlameIcon size={11} />
             Spice {spice}/5
           </Badge>
         ) : null}
         {typeof dish.rating === "number" ? (
-          <span className="font-mono text-[11px] text-ink-subtle">
-            ★ {dish.rating.toFixed(1)}
+          <span className="inline-flex items-center gap-0.5 text-[11px] font-medium tabular-nums text-ink-subtle">
+            <StarIcon size={11} className="fill-saffron text-saffron" />
+            {dish.rating.toFixed(1)}
           </span>
         ) : null}
         {typeof dish.eta_minutes === "number" ? (
-          <span className="font-mono text-[11px] text-ink-subtle">
+          <span className="inline-flex items-center gap-0.5 text-[11px] tabular-nums text-ink-subtle">
+            <ClockIcon size={11} />
             {dish.eta_minutes} min
           </span>
         ) : null}

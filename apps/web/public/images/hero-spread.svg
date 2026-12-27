@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="Warm Indian food spread">
+  <rect width="640" height="480" rx="28" fill="#FFF3EB"/>
+  <circle cx="520" cy="96" r="110" fill="#FEF6E7"/>
+  <circle cx="105" cy="400" r="120" fill="#EDF8F2"/>
+  <path d="M0 370 Q180 330 350 375 T640 355 V480 H0 Z" fill="#F3EFE9"/>
+  <!-- Brass Thali -->
+  <ellipse cx="305" cy="260" rx="188" ry="152" fill="#E6DFD6"/>
+  <ellipse cx="305" cy="250" rx="180" ry="144" fill="#FFFFFF" stroke="#CFC5B8" stroke-width="4"/>
+  <ellipse cx="305" cy="250" rx="158" ry="125" fill="#FAF8F5" stroke="#E6DFD6" stroke-width="2"/>
+  <!-- Main Saffron Biryani Bowl -->
+  <circle cx="290" cy="258" r="76" fill="#C84B11"/>
+  <circle cx="290" cy="258" r="64" fill="#F59E0B"/>
+  <circle cx="290" cy="258" r="56" fill="#FEF3C7"/>
+  <path d="M250 245 Q268 232 284 247 M276 270 Q296 254 316 272 M260 282 Q280 272 298 286 M294 236 Q312 224 328 242" stroke="#D97706" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <ellipse cx="268" cy="240" rx="8" ry="4" transform="rotate(-25 268 240)" fill="#16794A"/>
+  <ellipse cx="315" cy="260" rx="9" ry="4" transform="rotate(30 315 260)" fill="#16794A"/>
+  <ellipse cx="288" cy="285" rx="7" ry="4" transform="rotate(-10 288 285)" fill="#16794A"/>
+  <circle cx="292" cy="230" r="6" fill="#C84B11"/>
+  <!-- Curry Katori -->
+  <circle cx="385" cy="196" r="42" fill="#9F3A0D"/>
+  <circle cx="385" cy="196" r="34" fill="#C84B11"/>
+  <path d="M368 192 Q384 180 402 194" stroke="#FEF6E7" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <circle cx="394" cy="204" r="4" fill="#16794A"/>
+  <!-- Green Chutney Katori -->
+  <circle cx="215" cy="176" r="34" fill="#16794A"/>
+  <circle cx="215" cy="176" r="27" fill="#4ADE80"/>
+  <circle cx="215" cy="176" r="18" fill="#16794A" opacity="0.25"/>
+  <!-- Crisp Naan / Dosa Fold -->
+  <path d="M350 326 Q405 262 454 316 Q424 360 350 326 Z" fill="#D97706"/>
+  <path d="M358 323 Q402 274 442 315 Q416 346 358 323 Z" fill="#FDE68A"/>
+  <circle cx="392" cy="312" r="5" fill="#B45309" opacity="0.45"/>
+  <circle cx="412" cy="322" r="4" fill="#B45309" opacity="0.45"/>
+  <!-- Raita Bowl -->
+  <circle cx="195" cy="306" r="34" fill="#E6DFD6"/>
+  <circle cx="195" cy="306" r="28" fill="#FFFFFF"/>
+  <circle cx="190" cy="302" r="3" fill="#C84B11"/>
+  <circle cx="204" cy="309" r="3" fill="#16794A"/>
+  <circle cx="196" cy="315" r="2.5" fill="#D97706"/>
+  <!-- Side Brass Spice Cup -->
+  <circle cx="515" cy="200" r="34" fill="#D97706"/>
+  <circle cx="515" cy="200" r="26" fill="#B45309"/>
+  <circle cx="515" cy="200" r="21" fill="#C84B11"/>
+  <circle cx="510" cy="196" r="3" fill="#FEF6E7"/>
+  <!-- Floating Leaf Accents -->
+  <path d="M126 130 Q154 96 176 132 Q148 156 126 130 Z" fill="#16794A"/>
+  <path d="M132 130 L170 132" stroke="#EDF8F2" stroke-width="2"/>
+  <path d="M482 320 Q522 292 544 334 Q504 358 482 320 Z" fill="#16794A" opacity="0.85"/>
+  <path d="M490 321 L536 333" stroke="#EDF8F2" stroke-width="2"/>
+</svg>

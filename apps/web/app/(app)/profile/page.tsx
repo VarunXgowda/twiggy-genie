@@ -25,7 +25,7 @@ import {
 } from "@/lib/types";
 
 export default function ProfilePage() {
-  const { profile, user, refreshProfile, setProfile, logout } = useAuth();
+  const { profile, user, email, refreshProfile, setProfile, logout } = useAuth();
 
   const [loading, setLoading] = useState(!profile);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -160,22 +160,16 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">Profile</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Preferences saved here are synced via{" "}
-            <span className="font-mono text-xs">PATCH /api/profile</span> and enforced by
-            the backend on every search and cart action.
-          </p>
-        </div>
-        <Button variant="secondary" size="sm" onClick={() => setLogoutModalOpen(true)}>
-          Sign out
-        </Button>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-ink">Profile</h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          Dietary preferences, allergens, and delivery defaults are saved to your
+          account and enforced on every search and order.
+        </p>
       </div>
 
       {unknownAllergens.length > 0 ? (
-        <div className="rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-sm text-warning">
+        <div className="rounded-[12px] border border-warning-border bg-warning-soft px-4 py-3 text-sm text-warning">
           <p className="font-medium">Blocking unknown allergens active</p>
           <p className="mt-1 text-xs">
             Saved custom entries ({unknownAllergens.join(", ")}) are preserved and treated
@@ -184,65 +178,50 @@ export default function ProfilePage() {
         </div>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Dietary &amp; delivery settings</CardTitle>
-          <CardDescription>
-            {user?.email ? (
-              <span>
-                Account email: <span className="font-mono text-xs">{user.email}</span>
-              </span>
-            ) : (
-              "Authenticated account preferences."
-            )}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {saveSuccess ? (
-            <div
-              role="status"
-              className="mb-4 rounded-lg border border-success-border bg-success-soft px-3 py-2.5 text-sm text-success"
-            >
-              Profile updated successfully.
-            </div>
-          ) : null}
+      <form onSubmit={handleSave} className="space-y-5" noValidate>
+        {saveSuccess ? (
+          <div
+            role="status"
+            className="rounded-[12px] border border-success-border bg-success-soft px-4 py-3 text-sm text-success"
+          >
+            Profile updated successfully.
+          </div>
+        ) : null}
 
-          {saveError ? (
-            <div
-              role="alert"
-              className="mb-4 rounded-lg border border-danger-border bg-danger-soft px-3 py-2.5 text-sm text-danger"
-            >
-              {saveError}
-            </div>
-          ) : null}
+        {saveError ? (
+          <div
+            role="alert"
+            className="rounded-[12px] border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger"
+          >
+            {saveError}
+          </div>
+        ) : null}
 
-          <form onSubmit={handleSave} className="space-y-4" noValidate>
-            <Input
-              label="Full name"
-              name="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={120}
-            />
-
+        <Card>
+          <CardHeader>
+            <CardTitle>Account &amp; Delivery</CardTitle>
+            <CardDescription>
+              {(user?.email ?? email) ? (
+                <span>
+                  Account email:{" "}
+                  <span className="font-mono text-xs text-ink">
+                    {user?.email ?? email}
+                  </span>
+                </span>
+              ) : (
+                "Authenticated account details."
+              )}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="profile-diet" className="text-sm font-medium text-ink">
-                  Diet
-                </label>
-                <select
-                  id="profile-diet"
-                  value={diet}
-                  onChange={(e) => setDiet(e.target.value as DietValue)}
-                  className="h-10 rounded-lg border border-border-strong bg-surface px-3 text-sm text-ink hover:border-stone-400 focus:border-accent"
-                >
-                  {DIET_VALUES.map((value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <Input
+                label="Full name"
+                name="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={120}
+              />
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="profile-city" className="text-sm font-medium text-ink">
@@ -252,7 +231,7 @@ export default function ProfilePage() {
                   id="profile-city"
                   value={city}
                   onChange={(e) => setCity(e.target.value as CityValue)}
-                  className="h-10 rounded-lg border border-border-strong bg-surface px-3 text-sm text-ink hover:border-stone-400 focus:border-accent"
+                  className="h-11 rounded-[10px] border border-border-strong bg-surface px-3 text-sm text-ink hover:border-ink-subtle focus:border-accent sm:h-10"
                 >
                   {CITY_VALUES.map((value) => (
                     <option key={value} value={value}>
@@ -261,6 +240,55 @@ export default function ProfilePage() {
                   ))}
                 </select>
               </div>
+            </div>
+
+            <Input
+              label="Delivery address"
+              name="address"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              maxLength={300}
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Dietary Safety &amp; Budget</CardTitle>
+            <CardDescription>
+              Applied automatically across Discover, menus, Genie chat, and checkout.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="profile-diet" className="text-sm font-medium text-ink">
+                  Diet
+                </label>
+                <select
+                  id="profile-diet"
+                  value={diet}
+                  onChange={(e) => setDiet(e.target.value as DietValue)}
+                  className="h-11 rounded-[10px] border border-border-strong bg-surface px-3 text-sm text-ink hover:border-ink-subtle focus:border-accent sm:h-10"
+                >
+                  {DIET_VALUES.map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <Input
+                label="Default budget (₹)"
+                type="number"
+                name="budget"
+                min={1}
+                step={1}
+                placeholder="No default budget"
+                value={budget}
+                onChange={(e) => setBudget(e.target.value)}
+              />
             </div>
 
             <fieldset className="space-y-2">
@@ -276,7 +304,7 @@ export default function ProfilePage() {
                       type="button"
                       aria-pressed={selected}
                       onClick={() => toggleAllergen(item)}
-                      className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                      className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer ${
                         selected
                           ? "border-accent bg-accent-soft text-accent"
                           : "border-border-strong bg-surface text-ink-muted hover:bg-surface-subtle"
@@ -296,29 +324,9 @@ export default function ProfilePage() {
               />
             </fieldset>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input
-                label="Default budget (₹)"
-                type="number"
-                name="budget"
-                min={1}
-                step={1}
-                placeholder="No default budget"
-                value={budget}
-                onChange={(e) => setBudget(e.target.value)}
-              />
-              <Input
-                label="Delivery address"
-                name="address"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                maxLength={300}
-              />
-            </div>
-
-            <div className="flex items-center justify-between border-t border-border pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
               {profile ? (
-                <Badge tone="neutral" className="font-mono text-[11px]">
+                <Badge tone="neutral" className="text-[11px] tabular-nums">
                   Updated {new Date(profile.updated_at).toLocaleDateString()}
                 </Badge>
               ) : (
@@ -328,15 +336,27 @@ export default function ProfilePage() {
                 Save changes
               </Button>
             </div>
-          </form>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </form>
+
+      {/* Mobile-only Sign Out action (desktop uses top navigation bar) */}
+      <div className="lg:hidden">
+        <Button
+          variant="secondary"
+          size="md"
+          className="w-full"
+          onClick={() => setLogoutModalOpen(true)}
+        >
+          Sign out
+        </Button>
+      </div>
 
       <Modal
         open={logoutModalOpen}
         onClose={() => setLogoutModalOpen(false)}
         title="Sign out?"
-        description="Your current bearer token will be revoked and removed from this browser tab."
+        description="Your active session will be signed out of this browser tab."
       >
         <div className="flex items-center justify-end gap-2">
           <Button

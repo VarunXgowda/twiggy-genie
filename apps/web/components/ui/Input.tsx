@@ -32,10 +32,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          "h-10 w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle transition-colors",
+          "h-11 w-full rounded-[10px] border bg-surface px-3.5 text-sm text-ink placeholder:text-ink-subtle transition-colors sm:h-10",
           error
             ? "border-danger focus:border-danger"
-            : "border-border-strong hover:border-stone-400 focus:border-accent",
+            : "border-border-strong hover:border-ink-subtle focus:border-accent",
           "disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-ink-subtle",
           className,
         )}

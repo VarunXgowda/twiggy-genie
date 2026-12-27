@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="North Indian">
+  <rect width="320" height="200" fill="#FFF3EB"/>
+  <circle cx="266" cy="160" r="64" fill="#FEF6E7"/>
+  <!-- Kadai -->
+  <ellipse cx="144" cy="124" rx="74" ry="44" fill="#9F3A0D"/>
+  <ellipse cx="144" cy="116" rx="70" ry="38" fill="#C84B11"/>
+  <ellipse cx="144" cy="114" rx="58" ry="30" fill="#EA580C"/>
+  <path d="M116 112 Q144 96 172 114" stroke="#FFF3EB" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <circle cx="126" cy="122" r="5" fill="#16794A"/>
+  <circle cx="164" cy="108" r="5" fill="#16794A"/>
+  <rect x="64" y="106" width="16" height="10" rx="5" fill="#1F1A17"/>
+  <rect x="208" y="106" width="16" height="10" rx="5" fill="#1F1A17"/>
+  <!-- Butter Naan -->
+  <path d="M196 144 Q246 84 274 134 Q252 168 196 144 Z" fill="#D97706"/>
+  <path d="M204 140 Q244 96 266 132 Q248 156 204 140 Z" fill="#FDE68A"/>
+  <circle cx="236" cy="128" r="4" fill="#9F3A0D" opacity="0.4"/>
+  <circle cx="248" cy="138" r="3.5" fill="#9F3A0D" opacity="0.4"/>
+</svg>

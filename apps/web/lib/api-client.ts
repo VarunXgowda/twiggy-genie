@@ -10,6 +10,7 @@ import type {
   ChatSessionSummaryResponse,
   ChatTurnResponse,
   CreateChatSessionRequest,
+  DishSearchResponse,
   LoginRequest,
   LoginResponse,
   LogoutResponse,
@@ -18,6 +19,11 @@ import type {
   OrderResponse,
   ProfilePatchRequest,
   ProfileResponse,
+  RestaurantDiscoveryResponse,
+  RestaurantListParams,
+  RestaurantMenuParams,
+  RestaurantMenuResponse,
+  RestaurantSummaryResponse,
   SafeOrderPreview,
   SignupRequest,
   SignupResponse,
@@ -420,6 +426,131 @@ export class TwiggyApiClient {
           : [],
       profileUpdatedAtSnapshot: options?.profileUpdatedAt ?? null,
     };
+  }
+
+  // ---- Catalog (Discovery & Menus) ----
+
+  listRestaurants(
+    params: RestaurantListParams = {},
+    signal?: AbortSignal,
+  ): Promise<RestaurantDiscoveryResponse> {
+    const search = new URLSearchParams();
+    if (params.city) search.set("city", params.city);
+    if (params.query?.trim()) search.set("query", params.query.trim());
+    if (params.cuisine?.trim()) search.set("cuisine", params.cuisine.trim());
+    if (params.veg_only) search.set("veg_only", "true");
+    if (params.max_price !== undefined && params.max_price > 0) {
+      search.set("max_price", String(params.max_price));
+    }
+    if (params.min_rating !== undefined && params.min_rating > 0) {
+      search.set("min_rating", String(params.min_rating));
+    }
+    if (params.max_eta_minutes !== undefined && params.max_eta_minutes > 0) {
+      search.set("max_eta_minutes", String(params.max_eta_minutes));
+    }
+    if (params.min_spice !== undefined && params.min_spice >= 0) {
+      search.set("min_spice", String(params.min_spice));
+    }
+    if (params.extra_allergens && params.extra_allergens.length > 0) {
+      for (const allergen of params.extra_allergens) {
+        if (allergen.trim()) search.append("extra_allergens", allergen.trim());
+      }
+    }
+    if (params.include_closed) search.set("include_closed", "true");
+    if (params.limit !== undefined) search.set("limit", String(params.limit));
+    const qs = search.toString();
+    return this.request<RestaurantDiscoveryResponse>(
+      `/api/restaurants${qs ? `?${qs}` : ""}`,
+      {
+        method: "GET",
+        auth: true,
+        signal,
+      },
+    );
+  }
+
+  getRestaurant(
+    restaurantId: string,
+    signal?: AbortSignal,
+  ): Promise<RestaurantSummaryResponse> {
+    return this.request<RestaurantSummaryResponse>(
+      `/api/restaurants/${encodeURIComponent(restaurantId)}`,
+      {
+        method: "GET",
+        auth: true,
+        signal,
+      },
+    );
+  }
+
+  getRestaurantMenu(
+    restaurantId: string,
+    params: RestaurantMenuParams = {},
+    signal?: AbortSignal,
+  ): Promise<RestaurantMenuResponse> {
+    const search = new URLSearchParams();
+    if (params.query?.trim()) search.set("query", params.query.trim());
+    if (params.veg_only) search.set("veg_only", "true");
+    if (params.max_price !== undefined && params.max_price > 0) {
+      search.set("max_price", String(params.max_price));
+    }
+    if (params.min_spice !== undefined && params.min_spice >= 0) {
+      search.set("min_spice", String(params.min_spice));
+    }
+    if (params.max_eta_minutes !== undefined && params.max_eta_minutes > 0) {
+      search.set("max_eta_minutes", String(params.max_eta_minutes));
+    }
+    if (params.extra_allergens && params.extra_allergens.length > 0) {
+      for (const allergen of params.extra_allergens) {
+        if (allergen.trim()) search.append("extra_allergens", allergen.trim());
+      }
+    }
+    if (params.limit !== undefined) search.set("limit", String(params.limit));
+    if (params.offset !== undefined) search.set("offset", String(params.offset));
+    const qs = search.toString();
+    return this.request<RestaurantMenuResponse>(
+      `/api/restaurants/${encodeURIComponent(restaurantId)}/menu${qs ? `?${qs}` : ""}`,
+      {
+        method: "GET",
+        auth: true,
+        signal,
+      },
+    );
+  }
+
+  searchDishes(
+    params: RestaurantListParams & { offset?: number } = {},
+    signal?: AbortSignal,
+  ): Promise<DishSearchResponse> {
+    const search = new URLSearchParams();
+    if (params.city) search.set("city", params.city);
+    if (params.query?.trim()) search.set("query", params.query.trim());
+    if (params.cuisine?.trim()) search.set("cuisine", params.cuisine.trim());
+    if (params.veg_only) search.set("veg_only", "true");
+    if (params.max_price !== undefined && params.max_price > 0) {
+      search.set("max_price", String(params.max_price));
+    }
+    if (params.min_rating !== undefined && params.min_rating > 0) {
+      search.set("min_rating", String(params.min_rating));
+    }
+    if (params.max_eta_minutes !== undefined && params.max_eta_minutes > 0) {
+      search.set("max_eta_minutes", String(params.max_eta_minutes));
+    }
+    if (params.min_spice !== undefined && params.min_spice >= 0) {
+      search.set("min_spice", String(params.min_spice));
+    }
+    if (params.include_closed) search.set("include_closed", "true");
+    if (params.limit !== undefined) search.set("limit", String(params.limit));
+    if (params.offset !== undefined) search.set("offset", String(params.offset));
+    const qs = search.toString();
+    return this.request<DishSearchResponse>(
+      `/api/dishes/search${qs ? `?${qs}` : ""}`,
+      {
+        method: "GET",
+        auth: true,
+        signal,
+      },
+    );
   }
 
   // ---- Cart ----

@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/components/ui/cn";
 import type { ChatUiMessage, SseExcludedCounts } from "@/lib/sse-types";
 import { RestaurantCard } from "./RestaurantCard";
+import { SafeMarkdown } from "./SafeMarkdown";
 import { ToolTrace } from "./ToolTrace";
 import { TypingIndicator } from "./TypingIndicator";
 
@@ -90,9 +91,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           )}
         >
           {message.text ? (
-            <p className="whitespace-pre-wrap break-words leading-relaxed">
-              {message.text}
-            </p>
+            <SafeMarkdown text={message.text} />
           ) : message.status === "streaming" ? (
             <TypingIndicator
               label={

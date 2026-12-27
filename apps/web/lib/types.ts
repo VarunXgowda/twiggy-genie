@@ -223,6 +223,103 @@ export interface RestaurantSummaryResponse {
   eta: EtaBreakdownResponse | null;
 }
 
+export const CANONICAL_CUISINES = [
+  "Biryani",
+  "Chinese",
+  "Desserts",
+  "Healthy",
+  "North Indian",
+  "Seafood",
+  "South Indian",
+  "Street Food",
+] as const;
+export type CuisineValue = (typeof CANONICAL_CUISINES)[number];
+
+export interface DishSummaryResponse {
+  dish_id: string;
+  restaurant_id: string;
+  name: string;
+  veg_type: VegType;
+  jain_friendly: boolean;
+  spice_level: number;
+  allergens: string[];
+  price: number;
+  prep_minutes: number;
+  rating: number;
+  eta_minutes: number;
+  eta: EtaBreakdownResponse;
+  warnings: string[];
+}
+
+export interface ExcludedCountsResponse {
+  diet: number;
+  allergen: number;
+  price: number;
+  eta: number;
+  spice: number;
+  veg_only: number;
+  query: number;
+}
+
+export interface RestaurantDiscoveryItem {
+  restaurant: RestaurantSummaryResponse;
+  dishes: DishSummaryResponse[];
+}
+
+export interface RestaurantDiscoveryResponse {
+  city: string;
+  eta_basis: "city_centroid" | "profile_coordinates";
+  results: RestaurantDiscoveryItem[];
+  excluded_counts: ExcludedCountsResponse;
+  total_matching_restaurants: number;
+}
+
+export interface RestaurantMenuResponse {
+  restaurant: RestaurantSummaryResponse;
+  dishes: DishSummaryResponse[];
+  hidden_unsafe_count: number;
+  excluded_counts: ExcludedCountsResponse;
+  total_safe_matching: number;
+}
+
+export interface DishSearchItem {
+  dish: DishSummaryResponse;
+  restaurant: RestaurantSummaryResponse;
+}
+
+export interface DishSearchResponse {
+  city: string;
+  eta_basis: "city_centroid" | "profile_coordinates";
+  results: DishSearchItem[];
+  excluded_counts: ExcludedCountsResponse;
+  total_matches: number;
+}
+
+export interface RestaurantListParams {
+  city?: string;
+  query?: string;
+  cuisine?: string;
+  veg_only?: boolean;
+  max_price?: number;
+  min_rating?: number;
+  max_eta_minutes?: number;
+  min_spice?: number;
+  extra_allergens?: string[];
+  include_closed?: boolean;
+  limit?: number;
+}
+
+export interface RestaurantMenuParams {
+  query?: string;
+  veg_only?: boolean;
+  max_price?: number;
+  min_spice?: number;
+  max_eta_minutes?: number;
+  extra_allergens?: string[];
+  limit?: number;
+  offset?: number;
+}
+
 export interface CartItemWriteRequest {
   dish_id: string;
   quantity?: number;

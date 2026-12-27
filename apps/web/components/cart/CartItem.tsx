@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/ui/Badge";
 import { MinusIcon, PlusIcon, TrashIcon } from "@/components/ui/Icons";
+import { VegMark } from "@/components/ui/VegMark";
 import type { CartItemResponse } from "@/lib/types";
 import { MAX_CART_ITEM_QUANTITY } from "./CartContext";
 
@@ -25,13 +26,16 @@ export function CartItem({
   return (
     <li className="space-y-2 py-3">
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-ink">{item.name}</p>
-          <p className="mt-0.5 font-mono text-xs text-ink-subtle">
-            ₹{item.unit_price} each
-          </p>
+        <div className="flex min-w-0 flex-1 items-start gap-2">
+          <VegMark type={item.veg_type} className="mt-1 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium text-ink">{item.name}</p>
+            <p className="mt-0.5 text-xs tabular-nums text-ink-subtle">
+              ₹{item.unit_price} each
+            </p>
+          </div>
         </div>
-        <span className="shrink-0 font-mono text-sm font-semibold text-ink">
+        <span className="shrink-0 text-sm font-bold tabular-nums text-ink">
           ₹{item.line_total}
         </span>
       </div>

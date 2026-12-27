@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Seafood">
+  <rect width="320" height="200" fill="#FFF3EB"/>
+  <circle cx="62" cy="150" r="56" fill="#EDF8F2"/>
+  <ellipse cx="160" cy="106" rx="82" ry="44" fill="#FFFFFF" stroke="#CFC5B8" stroke-width="3"/>
+  <ellipse cx="160" cy="106" rx="70" ry="34" fill="#C84B11"/>
+  <path d="M126 106 Q160 88 194 106 Q160 124 126 106 Z" fill="#FEF6E7"/>
+  <path d="M194 106 L210 96 L210 116 Z" fill="#D97706"/>
+  <circle cx="144" cy="104" r="3" fill="#1F1A17"/>
+  <circle cx="238" cy="70" r="16" fill="#16794A"/>
+  <circle cx="238" cy="70" r="11" fill="#EDF8F2"/>
+</svg>

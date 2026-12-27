@@ -21,9 +21,13 @@ import { useOrderConfirmation } from "@/hooks/useOrderConfirmation";
 import { useOrderPreview } from "@/hooks/useOrderPreview";
 import { useOrderStatusInChat } from "@/hooks/useOrderStatusInChat";
 import {
+  CHECKOUT_PREVIEW_PROMPT,
   consumeInitialSessionMessage,
   notifySessionsChanged,
+  REQUEST_CHECKOUT_PREVIEW_EVENT,
 } from "@/lib/pending-message";
+import { findOrphanTrailingUserMessage } from "@/lib/chat-utils";
+import { getEffectiveSessionStatus } from "@/lib/catalog-utils";
 import { buildSafePreviewFromSse } from "@/lib/tool-formatters";
 import type { ChatStreamEvent } from "@/lib/sse-types";
 import type { ChatTurnResponse, OrderResponse } from "@/lib/types";
@@ -283,14 +287,42 @@ export function ChatPane({ sessionId }: ChatPaneProps) {
     });
   }, [clearError, reload, sessionId, hydrateFromHistory]);
 
-  const handleRequestMcpRefresh = useCallback(() => {
-    if (isStreaming || confirmation.isBusy) return;
-    clearPreview();
-    confirmation.clearError();
-    const prompt = "Please prepare a fresh preview of my cart.";
-    beginTurn(prompt);
-    void sendMessage(prompt);
-  }, [isStreaming, confirmation, clearPreview, beginTurn, sendMessage]);
+  const handleRequestMcpRefresh = useCallback(
+    (customPrompt?: string) => {
+      if (isStreaming || confirmation.isBusy) return;
+      clearPreview();
+      confirmation.clearError();
+      const prompt = customPrompt ?? CHECKOUT_PREVIEW_PROMPT;
+      beginTurn(prompt);
+      void sendMessage(prompt);
+    },
+    [isStreaming, confirmation, clearPreview, beginTurn, sendMessage],
+  );
+
+  // Handle in-session checkout handoff from PreviewModal without spawning a duplicate session.
+  useEffect(() => {
+    function onRequestCheckoutPreview() {
+      handleRequestMcpRefresh(CHECKOUT_PREVIEW_PROMPT);
+    }
+    window.addEventListener(REQUEST_CHECKOUT_PREVIEW_EVENT, onRequestCheckoutPreview);
+    return () => {
+      window.removeEventListener(
+        REQUEST_CHECKOUT_PREVIEW_EVENT,
+        onRequestCheckoutPreview,
+      );
+    };
+  }, [handleRequestMcpRefresh]);
+
+  const handleRetryOrphanMessage = useCallback(
+    (text: string) => {
+      if (isStreaming || confirmation.isBusy) return;
+      clearError();
+      confirmation.clearError();
+      beginTurn(text);
+      void sendMessage(text);
+    },
+    [isStreaming, confirmation, clearError, beginTurn, sendMessage],
+  );
 
   if (loading && !detail) {
     return <LoadingState label="Loading conversation…" />;
@@ -333,17 +365,46 @@ export function ChatPane({ sessionId }: ChatPaneProps) {
     (detail.session.consent_state === "AWAITING_CONFIRMATION" ||
       detail.session.consent_state === "AWAITING_HIGH_VALUE_CONFIRMATION") &&
     Boolean(detail.pending_preview);
+  const orphanUserMessage =
+    !loading &&
+    !isStreaming &&
+    !confirmation.isBusy &&
+    !streamError &&
+    !showInlineMcpPreview &&
+    !showPersistedAwaitingBanner &&
+    !confirmation.placedOrder
+      ? findOrphanTrailingUserMessage(messages)
+      : null;
+
+  const activeTrackedOrder =
+    (detail.last_order_id
+      ? orderTracking.trackedOrders.find((o) => o.orderId === detail.last_order_id)
+      : undefined) ??
+    orderTracking.trackedOrders[orderTracking.trackedOrders.length - 1];
+  const headerStatus = getEffectiveSessionStatus(
+    detail.session.consent_state,
+    activeTrackedOrder?.status,
+  );
 
   return (
-    <div className="flex min-h-[calc(100vh-11rem)] flex-col gap-4 lg:h-[calc(100vh-3.5rem)] lg:min-h-0">
+    <div className="flex min-h-[calc(100vh-14rem)] flex-col gap-4 lg:h-[calc(100vh-7rem)] lg:min-h-0">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <div className="min-w-0">
           <h1 className="truncate text-lg font-semibold tracking-tight text-ink">
             {detail.session.title.trim() || "Untitled conversation"}
           </h1>
           <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink-subtle">
-            <Badge tone="neutral" className="font-mono text-[10px]">
-              {detail.session.consent_state}
+            <Badge
+              tone={
+                headerStatus === "DELIVERED"
+                  ? "success"
+                  : headerStatus === "CANCELLED"
+                    ? "danger"
+                    : "neutral"
+              }
+              className="font-mono text-[10px]"
+            >
+              {headerStatus}
             </Badge>
             <span>turn {detail.session.turn}</span>
           </div>
@@ -393,7 +454,7 @@ export function ChatPane({ sessionId }: ChatPaneProps) {
             phase={confirmation.phase}
             message={confirmation.errorMessage}
             code={confirmation.errorCode}
-            onRefreshPreview={handleRequestMcpRefresh}
+            onRefreshPreview={() => handleRequestMcpRefresh()}
             onDismiss={confirmation.clearError}
           />
         </div>
@@ -407,7 +468,7 @@ export function ChatPane({ sessionId }: ChatPaneProps) {
             remainingSeconds={previewRemaining}
             invalidReason={previewInvalidReason}
             refreshing={previewStatus === "loading" || isStreaming}
-            onRefresh={handleRequestMcpRefresh}
+            onRefresh={() => handleRequestMcpRefresh()}
             onEditCart={() => {
               clearPreview();
               confirmation.clearError();
@@ -441,8 +502,43 @@ export function ChatPane({ sessionId }: ChatPaneProps) {
             busy={confirmation.isBusy || isStreaming}
             onConfirm={() => void confirmation.submitConfirm()}
             onOpenHighValue={() => confirmation.openExistingHighValue(detail.pending_preview)}
-            onRequestFreshPreview={handleRequestMcpRefresh}
+            onRequestFreshPreview={() => handleRequestMcpRefresh()}
           />
+        </div>
+      ) : null}
+
+      {orphanUserMessage ? (
+        <div
+          role="alert"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-xs text-warning"
+        >
+          <div className="min-w-0">
+            <p className="font-semibold text-ink">
+              Your last message didn&apos;t receive a reply
+            </p>
+            <p className="mt-0.5 text-ink-muted">
+              The previous response may have been interrupted or timed out. Check your
+              cart or orders before retrying if it involved an order action.
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={handleSyncHistory}
+            >
+              Sync history
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => handleRetryOrphanMessage(orphanUserMessage.text)}
+            >
+              Retry message
+            </Button>
+          </div>
         </div>
       ) : null}
 
