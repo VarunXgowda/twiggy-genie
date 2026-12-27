@@ -13,7 +13,7 @@ AI-powered food ordering platform where natural-language ordering meets determin
 | ID | Feature | Local Status | Deployed Status (`f34def6`) |
 |---|---|---|---|
 | **M1** | Signup, login, logout, profile (diet, allergens, city, address, default budget), strict per-user isolation, opaque bearer tokens | Implemented & verified | Deployed & live-verified (Vercel + Render auth, protected routes, logout revocation) |
-| **M2** | Safe restaurant discovery, menus, dish search, Haversine ETA, locked cart, 5-state order lifecycle simulator, closed-restaurant rejection | Implemented & verified | Deployed (Preview QA `ord_gPCRIb4if1A1tAnbJDhJkg` `PLACED → ACCEPTED → CANCELLED`; Phase 11C Prod QA `ord_5o5LlER8lcWQnBGe2-xIVw` `DELIVERED`) |
+| **M2** | Safe restaurant discovery, menus, dish search, Haversine ETA, locked cart, 5-state order lifecycle simulator, closed-restaurant rejection | Implemented & verified | Deployed (Preview QA `PLACED → ACCEPTED → CANCELLED`; Phase 11C Prod QA `DELIVERED`) |
 | **M3** | Official `mcp 2.4.1` server at `/mcp`, exactly 8 typed tools, bearer auth per user, single-use confirmation IDs | Implemented & verified | Deployed & live-verified (`401` unauth; `404` `/mcp/mcp`; internal `200`/`202`/`200` handshake) |
 | **M4** | Genie multi-turn agent (`app/agent/`), clarifying questions, preview before order, explicit `"yes"` / Confirm button consent gate | Implemented & verified | Deployed & live-verified (Cart → Preview → Genie → Confirm verified on Preview `ab62789` against live Render) |
 | **M5** | Deterministic code-level diet, known & unknown allergen (D5), closed-restaurant, budget, `> ₹2,000` high-value, and prompt-injection guardrails | Implemented & verified | Deployed (`0` safety/consent violations in Phase 9 evals; full policy checks enforced server-side) |
@@ -387,6 +387,32 @@ cd apps/api && PYTHONPATH=../..:. poetry run python -m evals.run --mode live --m
 - Minor UI hydration notes observed during Preview/R2 QA: on initial direct load/reload of `/orders` and `/orders/<id>`, restaurant titles briefly show ID fallback (`Restaurant R031`) until restaurant metadata resolves; on `/profile` reload, the topbar Cart pill briefly shows `0` until client cart state hydrates.
 - `apps/web` tests emit a non-blocking `MODULE_TYPELESS_PACKAGE_JSON` warning under `node --test`; `npm ci` notes an `eslint@9.39.5` deprecation notice and `2` `npm audit` vulnerabilities (`1` moderate, `1` high).
 - **Demo video is not yet recorded** (pending). Official MCP Inspector evidence is committed under [docs/mcp-evidence/MCP_INSPECTOR_VERIFICATION.md](./docs/mcp-evidence/MCP_INSPECTOR_VERIFICATION.md); Cursor and Claude Desktop remain `NOT VERIFIED`.
+
+---
+
+## AI Usage Log
+
+This project used AI tools transparently for both software development and runtime product functionality. No usage percentages, prompt counts, or generated-code statistics are fabricated here.
+
+### 1. Development Assistance
+- **Antigravity:** Used for AI-assisted development and implementation across backend services, MCP integration, the Genie agent, the Next.js frontend redesign, evaluation tooling, documentation, and verification workflows.
+- **ChatGPT:** Used for planning, technical guidance, debugging, architectural review, and verification prompts.
+
+### 2. AI-Powered Application (Runtime)
+- **Gemini (`google-genai 3.12.0`):** Serves as the runtime LLM powering the **Genie** conversational assistant (`gemini-3.5-flash-lite` in production and `render.yaml`; code fallback `gemini-3.8-flash` in `apps/api/app/config.py`). Gemini handles natural-language understanding, deciding when to ask clarifying questions, selecting MCP commerce tools and arguments, and generating streamed replies grounded in tool outputs.
+- **Deterministic safety boundary:** Food-safety policies (diet, known/unknown allergens, budget, closed restaurants), server-side pricing, single-use confirmation IDs, high-value two-step consent, and order placement are enforced deterministically in backend code and PostgreSQL—not delegated to the LLM.
+
+### 3. Human Engineering & Verification
+- Implementation decisions, scope approvals, environment/credential management, integration, debugging, and release sign-offs were reviewed and authorized by the repository owner.
+- Code and behaviour were validated through concrete checks:
+  - **Automated tests & CI:** `199 passed, 1 skipped` backend PostgreSQL pytest suite, Ruff lint/format, strict Mypy, `27/27` frontend Node unit tests (`order-tracking` + `r0`–`r3`), ESLint, TypeScript `tsc --noEmit`, Next.js production build, and GitHub Actions CI (`52107698537`).
+  - **Evaluation:** Phase 9 40-intent × 3-run live evaluation suite (`docs/phase9_final_evaluation_report.md`).
+  - **MCP Inspector verification:** Official MCP Inspector `v2.13.0` testing unauthenticated rejection (`401`), 8-tool discovery, and safe read-only execution (`docs/mcp-evidence/MCP_INSPECTOR_VERIFICATION.md`), plus independent Antigravity read-only client checks.
+  - **Preview & Production QA:** Verified checkout, order lifecycle, cancellation, CORS behaviour and production availability through controlled end-to-end testing and read-only production smoke checks.
+
+### 4. AI-Assisted Development Limitations
+- AI-generated suggestions, prompts, and code were **not** treated as automatically correct.
+- Outputs were validated through automated tests, static analysis, security/secret scans, and live/manual checks. Issues uncovered during verification—including the `I32` referent-less quantity clarification failure, the missing production `MCP_INTERNAL_URL` fallback bug, and the Vercel Preview `NEXT_PUBLIC_API_URL` scope gap—were diagnosed from real runtime evidence and fixed iteratively.
 
 ---
 
