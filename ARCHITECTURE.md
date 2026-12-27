@@ -1,6 +1,6 @@
 # Twiggy Genie — Architecture
 
-> **Status:** Phases 0–10 are implemented and verified locally (`195 passed, 1 skipped` PostgreSQL pytest, `5/5` Node unit tests, Next.js `15.5.31` build green). Phase 6 backend (`66cb1fd`) is deployed on Render + Neon PostgreSQL 18.7; Phases 7–10 are pending push/redeploy and frontend hosting.
+> **Status:** Phases 0–10 and the Warm Bazaar Editorial frontend redesign are **deployed live in Production** (main commit `f34def6`): Vercel frontend (`https://twiggy-genie-steel-pi.vercel.app`, `dpl_FgKnkmfKazyG1kNY9ytggCY18YJh`), Render API + mounted `/mcp` server (`https://twiggy-genie-api-i8q9.onrender.com`, `dep-dcociquk1f9s73bab25g`), and Neon PostgreSQL `18.7`. Latest verified tests: `199 passed, 1 skipped` backend pytest, `27/27` frontend Node unit tests, Next.js `15.5.31` build green, GitHub Actions CI run `52079188649` (`success`).
 
 ---
 
@@ -62,13 +62,14 @@ web       -->  api (/api/* REST, /api/chat/* SSE, /api/orders/{id}/events SSE)
 | `app/agent/service.py` | Session orchestration, `SessionTurnGuard`, once-per-turn profile + G2 preference loading, `stream_chat_message()` queue with heartbeat & exactly-once `done` |
 | `app/api/` | Thin FastAPI routers (`auth`, `profile`, `eval`, `catalog`, `cart`, `orders`, `chat`) |
 
-### Frontend (`apps/web/`)
+### Frontend (`apps/web/` — Warm Bazaar Editorial)
 
-- **Routes:** `/signup`, `/login`, `/profile`, `/chat`, `/chat/[id]`, `/orders`, `/orders/[id]`.
-- **Shell & State:** `AppShell`, `SessionSidebar`, `CartPanel`, `CartDrawer`, `PreviewModal`, `RestaurantConflictModal`, `AuthContext`, `CartContext`, `PreviewContext`.
-- **Chat & Realtime:** `ChatPane`, `MessageList`, `MessageBubble` (plain-text XSS-safe rendering), `ToolTrace` (expandable allowlisted trace rows), `OrderSuccessCard`, `OrderStatusCard` (5-step progress bar + cancel while allowed, G3), `ChatErrorState` (`Sync history` safe recovery).
+- **Routes:** `/`, `/signup`, `/login`, `/discover`, `/restaurants/[id]`, `/chat`, `/chat/[id]`, `/orders`, `/orders/[id]`, `/profile`.
+- **Shell & State:** `AppShell` (64px desktop topbar, route-aware right Cart rail, mobile 4-tab bottom bar + floating View Cart bar), `SessionSidebar` (scoped to `/chat*`), `CartPanel`, `CartDrawer`, `PreviewModal` (direct Cart-to-Genie handoff), `RestaurantConflictModal`, `AuthContext`, `CartContext`, `PreviewContext`.
+- **Discovery, Menus & Orders:** `/discover` and `/restaurants/[id]` backed by existing catalog APIs (`useRestaurants`, `useRestaurantMenu`, `restaurant-cache.ts`), FSSAI `VegMark`, locally bundled SVG artwork (`public/images/`, zero remote images/fonts), 5-stage `OrderStepper`, `CancelOrderModal`, and safety-revalidated `Order Again` (`lib/order-again.ts`).
+- **Chat & Realtime:** `ChatPane`, `MessageList`, `MessageBubble` (`SafeMarkdown` XSS-safe AST renderer, zero `dangerouslySetInnerHTML`), `ToolTrace` (expandable allowlisted trace rows), `OrderSuccessCard`, `OrderStatusCard` (5-step progress bar + cancel while allowed, G3), orphan trailing user-turn recovery banner, `ChatErrorState` (`Sync history` safe recovery).
 - **Hooks & Clients:** `useChatSession`, `useChatStream`, `useChatMessages`, `useOrderConfirmation`, `useOrderStatus`, `useOrderStatusInChat`, `api-client.ts`, `sse-client.ts` (`fetch()` + `ReadableStream`, Bearer header only), `order-tracking.ts` (pure canonical merge/dedup/backoff helpers).
-- **Hardening:** Local fonts (no Google Fonts build dependency), strict CSP in `next.config.ts`, in-memory/`sessionStorage` token storage (never in query strings).
+- **Hardening:** System font stack (no Google Fonts build dependency), per-request nonce CSP in `middleware.ts` (`export const dynamic = "force-dynamic"` in `app/layout.tsx`), `sessionStorage` token storage (never in query strings), `confirmation_id` stripped before entering React state/DOM.
 
 ---
 
@@ -196,7 +197,7 @@ sequenceDiagram
   - On Neon pooled (`-pooler`) connections, configures `statement_cache_size=0` (asyncpg) and `prepared_statement_cache_size=0` (SQLAlchemy dialect) for PgBouncer compatibility while preserving caching on direct/local connections.
   - Direct connection is used for Alembic migrations and seeding; pooled connection is used for runtime traffic.
 - **Production guard:** Startup fails fast if `APP_ENV=production` and `DATABASE_URL` is missing or unsupported.
-- **Frontend (`apps/web/`):** Not yet deployed (configured via `NEXT_PUBLIC_API_URL`, CORS allowed via exact `ALLOWED_ORIGINS` without wildcards).
+- **Frontend (`apps/web/`, Vercel Production):** Deployed at `https://twiggy-genie-steel-pi.vercel.app` (`dpl_FgKnkmfKazyG1kNY9ytggCY18YJh`, `main` / `f34def6`), configured via `NEXT_PUBLIC_API_URL=https://twiggy-genie-api-i8q9.onrender.com`, exact non-wildcard Render `ALLOWED_ORIGINS` (`http://localhost:3000,https://twiggy-genie-steel-pi.vercel.app`), and per-request CSP nonces via `middleware.ts`.
 
 ---
 

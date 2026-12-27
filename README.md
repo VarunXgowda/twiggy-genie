@@ -2,7 +2,7 @@
 
 AI-powered food ordering platform where natural-language ordering meets deterministic backend safety guarantees.
 
-> **Project status:** Phases 0–10 are **implemented and verified locally** against PostgreSQL 18.6 (`195 passed, 1 skipped` pytest, `5/5` Node unit tests, Next.js `15.5.31` build green). **Deployed production backend (Phase 6, commit `66cb1fd`):** Render API + mounted `/mcp` server backed by Neon PostgreSQL 18.7. Phases 7–10 (Genie agent, Next.js web app, evals, G1–G3) are implemented locally and pending push/redeploy and web-app hosting.
+> **Project status:** Phases 0–10 and the Warm Bazaar Editorial frontend redesign are **deployed live in Production** at commit **`f34def6`**: Vercel frontend (`https://twiggy-genie-steel-pi.vercel.app`, `dpl_FgKnkmfKazyG1kNY9ytggCY18YJh`), Render API & mounted `/mcp` server (`https://twiggy-genie-api-i8q9.onrender.com`, `dep-dcociquk1f9s73bab25g`), and Neon PostgreSQL `18.7` (`LLM_MODEL=gemini-3.5-flash-lite`, `MCP_INTERNAL_URL` configured). Verified tests: **`199 passed, 1 skipped`** backend (`pytest`, local PG `18.6`), **`27/27`** frontend Node unit tests (`order-tracking` + `r0`–`r3`), Next.js `15.5.31` build green, GitHub Actions CI run **`52079188649`** (`f34def6`) **`success`**. **Demo video:** not yet recorded.
 
 ---
 
@@ -10,22 +10,22 @@ AI-powered food ordering platform where natural-language ordering meets determin
 
 ### Mandatory Requirements (`M1–M6`)
 
-| ID | Feature | Local Status | Deployed Status (`66cb1fd`) |
+| ID | Feature | Local Status | Deployed Status (`f34def6`) |
 |---|---|---|---|
-| **M1** | Signup, login, logout, profile (diet, allergens, city, address, default budget), strict per-user isolation, opaque bearer tokens | Implemented & verified | Deployed |
-| **M2** | Safe restaurant discovery, menus, dish search, Haversine ETA, locked cart, 5-state order lifecycle simulator, closed-restaurant rejection | Implemented & verified | Deployed |
-| **M3** | Official `mcp 2.4.1` server at `/mcp`, exactly 8 typed tools, bearer auth per user, single-use confirmation IDs | Implemented & verified | Deployed |
-| **M4** | Genie multi-turn agent (`app/agent/`), clarifying questions, preview before order, explicit `"yes"` / Confirm button consent gate | Implemented & verified | Pending push/redeploy |
-| **M5** | Deterministic code-level diet, known & unknown allergen (D5), closed-restaurant, budget, `> ₹2,000` high-value, and prompt-injection guardrails | Implemented & verified | Backend enforced; agent layer pending push |
-| **M6** | Reproducible 40-intent × 3-run evaluation runner (`evals/run.py`) scored from PostgreSQL state | Implemented & verified | Local artifact (`docs/phase9_final_evaluation_report.md`) |
+| **M1** | Signup, login, logout, profile (diet, allergens, city, address, default budget), strict per-user isolation, opaque bearer tokens | Implemented & verified | Deployed & live-verified (Vercel + Render auth, protected routes, logout revocation) |
+| **M2** | Safe restaurant discovery, menus, dish search, Haversine ETA, locked cart, 5-state order lifecycle simulator, closed-restaurant rejection | Implemented & verified | Deployed (Preview QA `ord_gPCRIb4if1A1tAnbJDhJkg` `PLACED → ACCEPTED → CANCELLED`; Phase 11C Prod QA `ord_5o5LlER8lcWQnBGe2-xIVw` `DELIVERED`) |
+| **M3** | Official `mcp 2.4.1` server at `/mcp`, exactly 8 typed tools, bearer auth per user, single-use confirmation IDs | Implemented & verified | Deployed & live-verified (`401` unauth; `404` `/mcp/mcp`; internal `200`/`202`/`200` handshake) |
+| **M4** | Genie multi-turn agent (`app/agent/`), clarifying questions, preview before order, explicit `"yes"` / Confirm button consent gate | Implemented & verified | Deployed & live-verified (Cart → Preview → Genie → Confirm verified on Preview `ab62789` against live Render) |
+| **M5** | Deterministic code-level diet, known & unknown allergen (D5), closed-restaurant, budget, `> ₹2,000` high-value, and prompt-injection guardrails | Implemented & verified | Deployed (`0` safety/consent violations in Phase 9 evals; full policy checks enforced server-side) |
+| **M6** | Reproducible 40-intent × 3-run evaluation runner (`evals/run.py`) scored from PostgreSQL state | Implemented & verified | Local artifact ([docs/phase9_final_evaluation_report.md](./docs/phase9_final_evaluation_report.md)) |
 
 ### Good-to-Have Requirements (`G1–G3`)
 
-| ID | Feature | Local Status | Notes |
+| ID | Feature | Local Status | Deployed / Verification Notes |
 |---|---|---|---|
-| **G1** | True incremental token streaming & readable expandable tool traces | Implemented & verified (`PASS`) | Verified offline (`192 passed, 1 skipped`) and live via temporary `gemini-3.5-flash-lite` override (`gemini-3.8-flash` had upstream 503/timeouts) |
-| **G2** | Preference memory from past **delivered** orders only (SQL summary passed as untrusted data) | Implemented & verified (`PASS`) | Verified offline/deterministic (`195 passed, 1 skipped`); live Gemini demo pending |
-| **G3** | Live order tracking in chat via per-order SSE (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`) + cancel while allowed | Implemented & verified (`PASS`) | Verified via backend catch-up test, `5/5` Node unit tests, and live local browser E2E walkthrough |
+| **G1** | True incremental token streaming & readable expandable tool traces | Implemented & verified (`PASS`) | Deployed on Vercel + Render (`f34def6`); live-verified via `gemini-3.5-flash-lite` |
+| **G2** | Preference memory from past **delivered** orders only (SQL summary passed as untrusted data) | Implemented & verified (`PASS`) | Deployed on Render (`f34def6`); verified offline/deterministic (`199 passed, 1 skipped`); live Gemini demo pending |
+| **G3** | Live order tracking in chat via per-order SSE (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`) + cancel while allowed | Implemented & verified (`PASS`) | Deployed on Vercel + Render (`f34def6`); verified via backend catch-up test, `5/5` tracking unit tests, Preview `ACCEPTED → CANCELLED`, and Phase 11C Prod `DELIVERED` |
 
 ### Bonus Requirements (`B1–B4`)
 
@@ -40,11 +40,12 @@ AI-powered food ordering platform where natural-language ordering meets determin
 
 ## Deployment Links
 
-- **Backend API (Render, Phase 6):** `https://twiggy-genie-api-i8q9.onrender.com`
+- **Web Application (Vercel Production, `f34def6`):** `https://twiggy-genie-steel-pi.vercel.app` (`dpl_FgKnkmfKazyG1kNY9ytggCY18YJh`, Warm Bazaar Editorial redesign)
+- **Backend API (Render, `f34def6`):** `https://twiggy-genie-api-i8q9.onrender.com` (`dep-dcociquk1f9s73bab25g`)
 - **OpenAPI Docs (`/docs`):** `https://twiggy-genie-api-i8q9.onrender.com/docs`
 - **Remote MCP Endpoint (Streamable HTTP):** `https://twiggy-genie-api-i8q9.onrender.com/mcp`
-- **Web Application (`apps/web/`):** Not yet deployed (runs locally at `http://localhost:3000`; hosting planned)
-- **Demo Video:** Pending (not yet recorded)
+- **Production `LLM_MODEL`:** `gemini-3.5-flash-lite` *(aligned across Render Dashboard, `render.yaml`, and `.env.example`; Python code fallback in `app/config.py` remains `gemini-3.8-flash`)*
+- **Demo Video:** **Not yet recorded** (pending)
 - **GitHub Repository:** `https://github.com/VarunXgowda/twiggy-genie`
 
 *(Note: Render Free sleeps after ~15 idle minutes; the first request after sleep may take up to ~1 minute to wake.)*
@@ -61,7 +62,12 @@ curl -X POST https://twiggy-genie-api-i8q9.onrender.com/api/eval/token \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
-Response (`200 OK`): `{"token": "tg_..."}` — keep tokens private; never commit or paste them into public logs. For local testing, replace the host with `http://localhost:8000`.
+Response (`200 OK`): `{"token": "tg_..."}` — keep tokens private; never commit or paste them into public logs. For local testing, replace the host with `http://localhost:8000`. Revoke temporary tokens when finished:
+
+```bash
+curl -X POST https://twiggy-genie-api-i8q9.onrender.com/api/auth/logout \
+  -H 'Authorization: Bearer <token>'
+```
 
 ---
 
@@ -98,9 +104,9 @@ Select **Transport:** `Streamable HTTP`, **URL:** `https://twiggy-genie-api-i8q9
 
 Add a custom remote MCP connector for `https://twiggy-genie-api-i8q9.onrender.com/mcp` with header `Authorization: Bearer <your-token>`. If your plan does not expose custom headers directly, use a local `mcp-remote` bridge passing `Authorization` via environment variable.
 
-### Antigravity (Verified in Phase 6)
+### Antigravity (Verified in Phase 6 — textual record)
 
-Verified connected to `https://twiggy-genie-api-i8q9.onrender.com/mcp` via Streamable HTTP + Bearer auth, exposing all **8** exact tools (`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`).
+Verified connected to `https://twiggy-genie-api-i8q9.onrender.com/mcp` via Streamable HTTP + Bearer auth, exposing all **8** exact tools (`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`). *(MCP Inspector, Cursor, and Claude Desktop setup snippets above are provided as connection guides; recorded walkthrough evidence for external clients is currently **`NOT VERIFIED`** and no screenshot/video file is committed in this repository.)*
 
 ---
 
@@ -148,8 +154,8 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for sequence diagrams, database entitie
 | Layer | Technologies |
 |---|---|
 | **Backend** | Python `3.12+` (CI `3.12`, Render `3.12.9`, local dev `3.14.6`), FastAPI `0.168.4`, Uvicorn `0.58.0`, SQLAlchemy `2.1.10`, Alembic `1.20.1`, asyncpg `0.32.0`, Pydantic `2.14.4`, Argon2id (`argon2-cffi 25.1.0`), PostgreSQL `18.6` (local) / `18.7` (Neon) |
-| **MCP & Agent** | Official Python MCP SDK `mcp 2.4.1`, `httpx2 2.18.2`, `google-genai 3.12.0` (`LLM_MODEL` default `gemini-3.8-flash`) |
-| **Frontend** | Next.js `15.5.31`, React `19.1.0`, TypeScript `5.8`, Tailwind CSS `4.1` (App Router, strict TypeScript, local fonts, CSP) |
+| **MCP & Agent** | Official Python MCP SDK `mcp 2.4.1`, `httpx2 2.18.2`, `google-genai 3.12.0` (`LLM_MODEL`: `gemini-3.5-flash-lite` in production & `render.yaml`; code fallback `gemini-3.8-flash` in `app/config.py`) |
+| **Frontend** | Node.js `22+` (CI `22`, local dev `24.15.0`), Next.js `15.5.31`, React `19.1.0`, TypeScript `5.8`, Tailwind CSS `4.1` (App Router, strict TypeScript, local fonts, CSP) |
 | **Quality & CI** | Ruff, strict Mypy, Pytest, Hypothesis, ESLint, Node built-in test runner (`node --test`), GitHub Actions (`.github/workflows/ci.yml`) |
 
 ---
@@ -180,7 +186,7 @@ poetry run python -m scripts.seed --data ../../data
 
 ## Local Installation, Configuration & Verification
 
-### 1. Environment Setup
+### 1. Environment Setup (Local Defaults vs. Production)
 
 ```bash
 cp .env.example .env && chmod 600 .env
@@ -191,7 +197,12 @@ cp .env.example .env && chmod 600 .env
 
 See [`.env.example`](./.env.example) for every variable (`APP_ENV`, `DATABASE_URL`, `PUBLIC_BASE_URL`, `MCP_INTERNAL_URL`, `NEXT_PUBLIC_API_URL`, `ALLOWED_ORIGINS`, `ALLOWED_HOSTS`, `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`, `TOKEN_TTL_DAYS`, `CONFIRMATION_TTL_SECONDS`, `SIM_STEP_SECONDS`, `TRAVEL_SPEED_KMH`, `ENFORCE_OPEN_HOURS`).
 
+- **Local defaults:** `APP_ENV=development`, `DATABASE_URL` pointing to local Docker PostgreSQL (`localhost:5432`), `PUBLIC_BASE_URL=http://localhost:8000`, `MCP_INTERNAL_URL=http://127.0.0.1:8000/mcp`, `ALLOWED_ORIGINS=http://localhost:3000`, `ALLOWED_HOSTS=localhost,127.0.0.1`, `LLM_MODEL=gemini-3.5-flash-lite`.
+- **Production-specific settings (Render Dashboard, `sync: false`):** `APP_ENV=production`, pooled TLS Neon `DATABASE_URL`, `PUBLIC_BASE_URL`, exact non-wildcard `ALLOWED_ORIGINS` (`http://localhost:3000,https://twiggy-genie-steel-pi.vercel.app`) and `ALLOWED_HOSTS`, **`MCP_INTERNAL_URL` (required in production — the backend refuses silent fallback to `127.0.0.1:8000/mcp` and fails fast if neither `MCP_INTERNAL_URL` nor a non-loopback `PUBLIC_BASE_URL` is configured; value omitted here)**, `LLM_API_KEY`, and `LLM_MODEL=gemini-3.5-flash-lite`. See [DEPLOYMENT.md](./DEPLOYMENT.md).
+
 ### 2. Start PostgreSQL (`db` service in `docker-compose.yml`)
+
+Requires a running Docker daemon. `docker-compose.yml` uses **`postgres:18-alpine`** (matching CI `18-alpine`, local dev `18.6`, and Neon `18.7`).
 
 ```bash
 docker compose up -d db
@@ -200,19 +211,23 @@ docker compose ps
 docker compose exec db pg_isready -U twiggy -d twiggy_genie
 ```
 
-*(Note: `docker-compose.yml` uses `postgres:18-alpine` matching CI `18-alpine`, local dev `18.6`, and Neon `18.7`. If you previously initialized an older PostgreSQL 16 Docker volume, remove it before upgrading: `docker compose down -v && docker compose up -d db`.)*
+- **If port `5432` is already occupied on your machine** (e.g., by an existing host PostgreSQL installation): set a free port in `.env` for **both** `POSTGRES_PORT` and `DATABASE_URL` (for example, `POSTGRES_PORT=5433` and `@localhost:5433/twiggy_genie`), then run `docker compose up -d db`.
+- **If you previously initialized an older PostgreSQL 16 Docker volume:** remove it before starting PostgreSQL 18: `docker compose down -v && docker compose up -d db`.
 
-### 3. Backend (Migrate, Seed & Run)
+### 3. Backend (Install, Migrate, Seed, Test & Run)
+
+Run these steps **in order** after PostgreSQL reports healthy:
 
 ```bash
 cd apps/api
 poetry install --no-root
 poetry run alembic upgrade head
 poetry run python -m scripts.seed --data ../../data
+# Re-run seed optionally to confirm idempotency (120 restaurants, 3,000 dishes)
 poetry run uvicorn app.main:app --reload --port 8000
 ```
 
-Quality & full PostgreSQL regression tests (requires running local PostgreSQL `twiggy_genie`):
+Quality & full PostgreSQL regression tests (requires the running migrated PostgreSQL `twiggy_genie` database):
 
 ```bash
 cd apps/api
@@ -222,21 +237,29 @@ poetry run mypy
 REQUIRE_POSTGRES_TESTS=1 poetry run pytest -rs
 ```
 
-Latest verified local result: **`195 passed, 1 skipped`** (`test_live_gemini_smoke_read_only` skipped when `REQUIRE_LIVE_LLM!=1`).
+Latest verified local result (PostgreSQL `18.6`): **`199 passed, 1 skipped`** (`test_live_gemini_smoke_read_only` skipped when `REQUIRE_LIVE_LLM!=1`). GitHub Actions CI run **`52079188649`** (`f34def6`) completed with all backend and frontend jobs passing (`success`).
 
-### 4. Frontend
+### 4. Frontend (`Node.js 22+`)
+
+Requires **Node.js `22+`** (CI uses Node `22`; verified locally on Node `24.15.0`).
 
 ```bash
 cd apps/web
 npm ci
-node --test tests/order-tracking.test.mjs
+node --experimental-strip-types --test \
+  tests/order-tracking.test.mjs \
+  tests/r0-frontend.test.mjs \
+  tests/r1-frontend.test.mjs \
+  tests/r2-frontend.test.mjs \
+  tests/r3-frontend.test.mjs
 npm run typecheck
 npm run lint
 npm run build
 npm run dev   # http://localhost:3000
 ```
 
-Latest verified local result: **`5/5` Node unit tests passed**, `typecheck`, `lint`, and `next build` clean.
+- **`--experimental-strip-types` flag:** Required on **Node `22`** so the built-in test runner can execute TypeScript imports directly (`apps/web/lib/*.ts`), matching `.github/workflows/ci.yml`. On Node `24+`, type stripping is enabled by default, so the flag is optional (still safe to include for CI parity). A harmless `MODULE_TYPELESS_PACKAGE_JSON` warning is expected.
+- Latest verified result (`f34def6`): **`27/27` Node unit tests passed** (`order-tracking`: 5, `r0`: 7, `r1`: 4, `r2`: 4, `r3`: 7), `typecheck`, `lint`, and `next build` clean.
 
 ---
 
@@ -246,36 +269,36 @@ Interactive OpenAPI docs: `https://twiggy-genie-api-i8q9.onrender.com/docs` (loc
 
 ### REST & SSE Endpoints (`26` total)
 
-`19` endpoints (Phases 0–6) are deployed live on Render (`66cb1fd`); `7` endpoints (Phases 7–10) are implemented and verified locally and **await production redeployment**.
+All **`26` endpoints** (Phases 0–10) are deployed live on Render at commit **`f34def6`** (`dep-dcociquk1f9s73bab25g`). Live production checks verified `/health`, unauth `/mcp` (`401`), `/mcp/mcp` (`404`), CORS matrix, and Vercel frontend (`https://twiggy-genie-steel-pi.vercel.app`); prior `5e4beea` checks verified authenticated read-only endpoints and `3/3` internal `/mcp` calls.
 
-| Group | Method & Path | Auth | Deployment Status | Purpose |
+| Group | Method & Path | Auth | Deployment Status (`f34def6`) | Purpose |
 |---|---|---|---|---|
-| Health | `GET /health` | None | Live (Render) | Liveness probe |
+| Health | `GET /health` | None | Live (Render, smoke-tested) | Liveness probe |
 | Auth | `POST /api/auth/signup` | None | Live (Render) | Register account + initial profile |
 | Auth | `POST /api/auth/login` | None | Live (Render) | Exchange email/password for opaque token |
-| Auth | `POST /api/auth/logout` | Bearer | Live (Render) | Revoke current bearer token |
-| Eval | `POST /api/eval/token` | None (rate-limited) | Live (Render) | Mint isolated eval user + 90-day token (`C1`) |
-| Profile | `GET /api/profile` | Bearer | Live (Render) | Read authenticated user profile |
+| Auth | `POST /api/auth/logout` | Bearer | Live (Render, smoke-tested) | Revoke current bearer token |
+| Eval | `POST /api/eval/token` | None (rate-limited) | Live (Render, smoke-tested) | Mint isolated eval user + 90-day token (`C1`) |
+| Profile | `GET /api/profile` | Bearer | Live (Render, smoke-tested) | Read authenticated user profile |
 | Profile | `PATCH /api/profile` | Bearer | Live (Render) | Update diet, allergens, address, city, budget |
 | Catalog | `GET /api/restaurants` | Bearer | Live (Render) | Filtered restaurant discovery + ETA |
 | Catalog | `GET /api/restaurants/{restaurant_id}` | Bearer | Live (Render) | Restaurant summary (no `description`) |
 | Catalog | `GET /api/restaurants/{restaurant_id}/menu` | Bearer | Live (Render) | Safe menu + `hidden_unsafe_count` |
 | Catalog | `GET /api/dishes/search` | Bearer | Live (Render) | Filtered dish search |
-| Cart | `GET /api/cart` | Bearer | Live (Render) | Read active cart, total, ETA, warnings |
+| Cart | `GET /api/cart` | Bearer | Live (Render, smoke-tested) | Read active cart, total, ETA, warnings |
 | Cart | `POST /api/cart/items` | Bearer | Live (Render) | Add/set/remove (`quantity=0`) / replace cart |
 | Cart | `DELETE /api/cart` | Bearer | Live (Render) | Clear cart and session restrictions |
 | Orders | `POST /api/orders/preview` | Bearer | Live (Render) | Freeze 10-min checkout preview + `confirmation_id` |
 | Orders | `POST /api/orders` | Bearer | Live (Render) | Atomic single-use placement (`> ₹2,000` flag) |
 | Orders | `GET /api/orders` | Bearer | Live (Render) | List user orders newest-first |
 | Orders | `GET /api/orders/{order_id}` | Bearer | Live (Render) | Track one order (advances overdue states) |
-| Orders | `GET /api/orders/{order_id}/events` | Bearer | Local (pending redeploy) | Per-order SSE stream (no-skip history, G3) |
+| Orders | `GET /api/orders/{order_id}/events` | Bearer | Live (Render; verified locally/CI) | Per-order SSE stream (no-skip history, G3) |
 | Orders | `POST /api/orders/{order_id}/cancel` | Bearer | Live (Render) | CAS cancel in `PLACED` or `ACCEPTED` |
-| Chat | `POST /api/chat/sessions` | Bearer | Local (pending redeploy) | Create Genie chat session |
-| Chat | `GET /api/chat/sessions` | Bearer | Local (pending redeploy) | List user's chat sessions |
-| Chat | `GET /api/chat/sessions/{session_id}` | Bearer | Local (pending redeploy) | Load session state + messages |
-| Chat | `POST /api/chat/sessions/{session_id}/messages` | Bearer | Local (pending redeploy) | Run one JSON agent turn |
-| Chat | `POST /api/chat/sessions/{session_id}/messages/stream` | Bearer | Local (pending redeploy) | Run one SSE streaming agent turn (G1) |
-| Chat | `POST /api/chat/sessions/{session_id}/confirm` | Bearer | Local (pending redeploy) | Direct Confirm button placement (zero LLM calls) |
+| Chat | `POST /api/chat/sessions` | Bearer | Live (Render, smoke-tested) | Create Genie chat session |
+| Chat | `GET /api/chat/sessions` | Bearer | Live (Render) | List user's chat sessions |
+| Chat | `GET /api/chat/sessions/{session_id}` | Bearer | Live (Render) | Load session state + messages |
+| Chat | `POST /api/chat/sessions/{session_id}/messages` | Bearer | Live (Render, smoke-tested) | Run one JSON agent turn |
+| Chat | `POST /api/chat/sessions/{session_id}/messages/stream` | Bearer | Live (Render; verified locally/CI) | Run one SSE streaming agent turn (G1) |
+| Chat | `POST /api/chat/sessions/{session_id}/confirm` | Bearer | Live (Render; verified locally/CI) | Direct Confirm button placement (zero LLM calls) |
 
 ### MCP Tools (`POST /mcp`, exactly 8)
 
@@ -319,9 +342,9 @@ No tool accepts `user_id`; identity comes exclusively from the verified bearer t
 Full report: [docs/phase9_final_evaluation_report.md](./docs/phase9_final_evaluation_report.md).
 
 - **Date:** `2026-12-26`
-- **Model evaluated live:** `gemini-3.5-flash-lite` *(in-memory override; `.env` default remains `gemini-3.8-flash`, which experienced upstream HTTP 503/timeout capacity errors)*
+- **Model evaluated live:** `gemini-3.5-flash-lite` *(in-memory override during Phase 9; production Render and `render.yaml` now use `gemini-3.5-flash-lite`, while `app/config.py` fallback remains `gemini-3.8-flash`)*
 - **Prompt version:** `1.4.0`
-- **Commit:** Local working tree (Phases 7–10 pending commit; `origin/main` at `66cb1fd`)
+- **Commit:** Evaluated on the Phase 9 local working tree (committed in `707918a`; production backend is now live at `f34def6`, whose backend code matches `5e4beea`, changing only MCP endpoint resolution and error unwinding in `app/agent/service.py` and `app/agent/mcp_client.py`)
 - **Dataset:** `data/intents.json` (`40` intents × `3` repetitions = `120` executions; local PG 18.6 + loopback `/mcp`)
 
 Three records are reported **separately** (never merged):
@@ -357,9 +380,11 @@ cd apps/api && PYTHONPATH=../..:. poetry run python -m evals.run --mode live --m
 - Allergen data reflects only what the catalogue declares (`875` dishes have `allergens: []`); empty is **not** a safety guarantee.
 - ETA is straight-line Haversine distance at an assumed `20 km/h` speed (`city_centroid` when user coordinates are unset).
 - ChatGPT connectors are not supported without OAuth (bearer token only per `D6`).
-- Configured default `gemini-3.8-flash` experienced upstream HTTP `503`/timeout errors during Phase 7 and Phase 10 G1 live checks; Phase 9 and G1 live verification used an explicit in-memory `gemini-3.5-flash-lite` override while leaving `.env` unchanged.
-- Live browser E2E during Phase 10 G3 verification observed a minor pre-existing client cart-sync timing issue after assistant `add_to_cart` + `preview_order` (documented in [docs/phase10_g3_final_verification_report.md](./docs/phase10_g3_final_verification_report.md)).
-- Next.js web app deployment and demo video are pending.
+- Earlier repo default `LLM_MODEL` (`gemini-3.8-flash`, still the code fallback in `app/config.py`) experienced upstream HTTP `503`/timeout errors during Phase 7, Phase 10 G1, and initial production smoke checks; Phase 9/G1 live evaluations, `render.yaml`, `.env.example`, and **live Render production** use `gemini-3.5-flash-lite`. Google occasionally returns transient HTTP `503` responses on `gemini-3.5-flash-lite` as well, recovered automatically by the bounded retry loop.
+- Render Free tier sleeps after ~15 idle minutes (first request may take ~30–60s to wake).
+- Minor UI hydration notes observed during Preview/R2 QA: on initial direct load/reload of `/orders` and `/orders/<id>`, restaurant titles briefly show ID fallback (`Restaurant R031`) until restaurant metadata resolves; on `/profile` reload, the topbar Cart pill briefly shows `0` until client cart state hydrates.
+- `apps/web` tests emit a non-blocking `MODULE_TYPELESS_PACKAGE_JSON` warning under `node --test`; `npm ci` notes an `eslint@9.39.5` deprecation notice and `2` `npm audit` vulnerabilities (`1` moderate, `1` high).
+- **Demo video is not yet recorded** (pending), and no recorded MCP Inspector / Cursor / Claude Desktop artifact is committed in this repository (`NOT VERIFIED`).
 
 ---
 

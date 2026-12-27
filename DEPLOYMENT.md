@@ -1,11 +1,12 @@
 # Twiggy Genie — Production Deployment Guide (Neon + Render)
 
-> **Actual Deployment Status (Phase 6 live at commit `66cb1fd`):**
-> - **GitHub Repository:** `https://github.com/VarunXgowda/twiggy-genie` (`origin/main` at `66cb1fd`)
-> - **Render API & MCP Server:** `https://twiggy-genie-api-i8q9.onrender.com` (`/health`, `/docs`, `/mcp`) — **live** (Phases 0–6).
+> **Actual Deployment Status (Production Live at commit `f34def6`):**
+> - **GitHub Repository:** `https://github.com/VarunXgowda/twiggy-genie` (`origin/main` at `f34def6ae456a5a6a77909fca8e64be3542f141a`)
+> - **Vercel Frontend (`apps/web/`):** `https://twiggy-genie-steel-pi.vercel.app` — **live** (deploy `dpl_FgKnkmfKazyG1kNY9ytggCY18YJh`, `Ready`, Warm Bazaar Editorial redesign)
+> - **Render API & MCP Server:** `https://twiggy-genie-api-i8q9.onrender.com` (`/health`, `/docs`, `/mcp`) — **live** (deploy `dep-dcociquk1f9s73bab25g`, `Live`, `ALLOWED_ORIGINS=http://localhost:3000,https://twiggy-genie-steel-pi.vercel.app`, `MCP_INTERNAL_URL` configured, `LLM_MODEL=gemini-3.5-flash-lite`)
 > - **Neon PostgreSQL:** Project `twiggy-genie-prod` (`neondb`, PostgreSQL `18.7`, AWS Asia Pacific 1 Singapore, Free plan) — **migrated & seeded** (`120` restaurants, `3,000` dishes).
-> - **Phases 7–10 (Genie agent, `apps/web/`, G1–G3):** Implemented and verified **locally**; pending commit/push/redeploy to Render (requires `LLM_API_KEY` set in Render Dashboard).
-> - **Frontend (`apps/web/`):** Not yet deployed (local at `http://localhost:3000`).
+> - **GitHub Actions CI:** Run `52079188649` (`f34def6`), `51944191259` (`5e4beea`), and `51939068393` (`707918a`) completed with `success`.
+> - **Order verification scope:** Production smoke checks after releasing `f34def6` were strictly read-only. Full simulated order placement, live SSE tracking, and cancellation were verified on Vercel Preview (`ord_gPCRIb4if1A1tAnbJDhJkg`, `PLACED → ACCEPTED → CANCELLED`, zero duplicates) and earlier Phase 11C Production QA (`ord_5o5LlER8lcWQnBGe2-xIVw`, `DELIVERED`).
 
 ---
 
@@ -73,19 +74,23 @@ Expected counts: **120** restaurants, **3,000** dishes (`25` each), **9** closed
 - **Instances:** `1` (required for the single-instance simulator & rate limiter)
 - **Plan:** `free`
 
-### Environment Variables (Dashboard-Managed — Never Commit Secrets)
+### Environment Variables (Local Defaults vs. Production — Never Commit Secrets)
 
-| Variable | Value / Source |
-|---|---|
-| `DATABASE_URL` | Neon **pooled** TLS URL (`sync: false`) |
-| `PUBLIC_BASE_URL` | `https://twiggy-genie-api-i8q9.onrender.com` (`sync: false`) |
-| `ALLOWED_HOSTS` | `twiggy-genie-api-i8q9.onrender.com` (hostname only, no scheme; `sync: false`) |
-| `ALLOWED_ORIGINS` | Exact frontend origin(s), never `*` (`sync: false`; manual confirmation required after web app deploy) |
-| `LLM_PROVIDER` | `gemini` (default in `render.yaml`) |
-| `LLM_MODEL` | `gemini-3.8-flash` (default in `render.yaml`; note upstream 503/timeout risk — see `README.md`) |
-| `LLM_API_KEY` | Gemini API key (`sync: false`; required once Phases 7–10 are redeployed) |
-| `APP_ENV` / `LOG_LEVEL` | `production` / `info` |
-| `TOKEN_TTL_DAYS` / `CONFIRMATION_TTL_SECONDS` / `SIM_STEP_SECONDS` / `TRAVEL_SPEED_KMH` / `ENFORCE_OPEN_HOURS` | `90` / `600` / `30` / `20` / `false` |
+| Variable | Local Default (`.env.example`) | Production Setting (Render Dashboard) |
+|---|---|---|
+| `APP_ENV` | `development` | `production` |
+| `LOG_LEVEL` | `info` | `info` |
+| `DATABASE_URL` | Local PostgreSQL `localhost:${POSTGRES_PORT:-5432}/twiggy_genie` | Neon **pooled** TLS URL (`sync: false`) |
+| `PUBLIC_BASE_URL` | `http://localhost:8000` | `https://twiggy-genie-api-i8q9.onrender.com` (`sync: false`) |
+| `MCP_INTERNAL_URL` | `http://127.0.0.1:8000/mcp` | **Required non-loopback production MCP endpoint** (`sync: false`; value intentionally omitted here; `resolve_mcp_endpoint_url()` refuses loopback fallback in `production`) |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Exact hostname(s) only, no scheme (`sync: false`) |
+| `ALLOWED_ORIGINS` | `http://localhost:3000` | `http://localhost:3000,https://twiggy-genie-steel-pi.vercel.app` (exact origins only, never `*`) |
+| `LLM_PROVIDER` | `gemini` | `gemini` (`render.yaml`) |
+| `LLM_MODEL` | `gemini-3.5-flash-lite` | **`gemini-3.5-flash-lite`** (`render.yaml` aligned with live Render Dashboard; Python code fallback in `app/config.py` remains `gemini-3.8-flash`) |
+| `LLM_API_KEY` | empty (optional for offline dev/tests) | Gemini API key (`sync: false`; required for live production chat) |
+| `TOKEN_TTL_DAYS` / `CONFIRMATION_TTL_SECONDS` / `SIM_STEP_SECONDS` / `TRAVEL_SPEED_KMH` / `ENFORCE_OPEN_HOURS` | `90` / `600` / `30` / `20` / `false` | `90` / `600` / `30` / `20` / `false` |
+
+*(If local port `5432` is already occupied on a developer machine, set matching `POSTGRES_PORT` and `DATABASE_URL` port — e.g. `5433` — in `.env` before running `docker compose up -d db`.)*
 
 ---
 
@@ -110,7 +115,12 @@ curl -s -X POST "$BASE/api/eval/token" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
-To verify `tools/list` returns all **8** exact tools, connect MCP Inspector, Cursor, Claude Desktop, or Antigravity to `https://twiggy-genie-api-i8q9.onrender.com/mcp` with `Authorization: Bearer <token>`.
+To verify `tools/list` returns all **8** exact tools, connect MCP Inspector, Cursor, Claude Desktop, or Antigravity to `https://twiggy-genie-api-i8q9.onrender.com/mcp` with `Authorization: Bearer <token>`. When finished testing, revoke the temporary token via `POST "$BASE/api/auth/logout"`.
+
+**Verified production smoke checks (`f34def6`, Render `dep-dcociquk1f9s73bab25g`, Vercel `dpl_FgKnkmfKazyG1kNY9ytggCY18YJh`, `LLM_MODEL=gemini-3.5-flash-lite`):**
+- `GET /health` → `200`, unauthenticated `POST /mcp` → `401`, `POST /mcp/mcp` → `404`.
+- CORS preflight (`OPTIONS /api/profile`): Production origin (`https://twiggy-genie-steel-pi.vercel.app`) and `http://localhost:3000` → `200` (exact origin echoed); temporary Preview and unrelated origins → `400` (no `Access-Control-Allow-Origin`).
+- Prior `5e4beea` authenticated read-only backend smoke test: `/api/profile` → `200`, `/api/cart` → `200`, `/api/chat/sessions` → `201`, `/api/chat/sessions/{id}/messages` → `200` (`stopped_reason: completed`, `2,589` tokens, `3/3` internal `POST /mcp` calls `200`/`202`/`200`), `/api/auth/logout` → `200`, post-logout `/api/profile` → `401`.
 
 ---
 
@@ -126,12 +136,13 @@ git status
 
 ---
 
-## 6. Frontend Deployment Status
+## 6. Frontend Deployment Status (Vercel)
 
-`apps/web/` (Next.js `15.5.31`) is **not yet deployed**. When deploying (e.g., Vercel):
-1. Set `NEXT_PUBLIC_API_URL=https://twiggy-genie-api-i8q9.onrender.com`.
-2. Add the exact deployed frontend origin to `ALLOWED_ORIGINS` in Render Dashboard (no trailing slash, no wildcard).
-3. Manual confirmation required after deployment: verify signup/login, SSE streaming (check proxy buffering), cart, order preview/confirm, and live order tracking (`GET /api/orders/{id}/events`).
+`apps/web/` (Next.js `15.5.31`, Warm Bazaar Editorial redesign) is **deployed live on Vercel Production**:
+- **Production URL:** `https://twiggy-genie-steel-pi.vercel.app` (`dpl_FgKnkmfKazyG1kNY9ytggCY18YJh`, `main` / `f34def6`, `Ready`).
+- **Environment Variable:** `NEXT_PUBLIC_API_URL=https://twiggy-genie-api-i8q9.onrender.com` — must be configured as **`Config`** type for **both `Production` and `Preview`** if Preview deployments are used (otherwise `config.ts` and `middleware.ts` fall back to `http://localhost:8000`).
+- **Render CORS:** `ALLOWED_ORIGINS` is locked to `http://localhost:3000,https://twiggy-genie-steel-pi.vercel.app` (no wildcards). Temporary Preview origins should be added only during active preview QA and removed afterward.
+- **Security Headers Verified Live:** Per-request nonce `Content-Security-Policy` (`connect-src 'self' https://twiggy-genie-api-i8q9.onrender.com`), `HSTS`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`.
 
 ---
 
